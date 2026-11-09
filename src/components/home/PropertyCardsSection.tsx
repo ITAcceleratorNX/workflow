@@ -8,7 +8,7 @@ import { cn } from "../../lib/utils"
 import { useLocale } from "../../lib/i18n/LocaleProvider"
 import { getLocalizedProperties } from "../../lib/i18n/content"
 
-/** Три карточки БЦ сразу после Hero — переход на страницы объектов. */
+/** Карточки БЦ сразу после Hero — переход на страницы объектов. */
 export function PropertyCardsSection() {
   const { locale, t } = useLocale()
   const properties = getLocalizedProperties(locale)
@@ -21,7 +21,7 @@ export function PropertyCardsSection() {
         description={t.home.objectsDescription}
       />
 
-      <ul className="mt-10 grid gap-6 md:grid-cols-3">
+      <ul className="mt-10 grid gap-6 sm:grid-cols-2 xl:grid-cols-4">
         {properties.map((property, index) => (
           <Reveal as="li" key={property.slug} delay={index * 90}>
             <Link
@@ -33,7 +33,7 @@ export function PropertyCardsSection() {
                   src={property.cover}
                   alt={property.coverAlt}
                   placeholderLabel={`${property.name}`}
-                  sizes="(max-width: 768px) 100vw, 33vw"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1280px) 50vw, 25vw"
                 />
               </div>
 

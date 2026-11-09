@@ -96,7 +96,7 @@ export function AvailabilityTableSection() {
         </div>
 
         {/* Мобильные и планшеты: карточки */}
-        <div className="grid gap-4 md:grid-cols-3 lg:hidden">
+        <div className="grid gap-4 sm:grid-cols-2 lg:hidden">
           {rows.map(({ property, area, rate, rateUnit, leadArea }) => (
             <div
               key={property.slug}

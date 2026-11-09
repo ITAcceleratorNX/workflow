@@ -7,7 +7,7 @@ export const HERO = {
   description:
     "Подберём офис, сервисное пространство или решение под ключ под задачи вашей компании. Сопроводим от заявки до заезда.",
   cta: "Подобрать офис",
-  objectsLine: "Time Square · Venus · Koktem Towers",
+  objectsLine: "Time Square · Venus · Koktem Towers · Koktem Grand",
 } as const
 
 /**

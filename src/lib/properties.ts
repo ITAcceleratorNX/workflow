@@ -6,7 +6,7 @@
  * (₸/м²/мес), и разнобой с «кв. м» бросался в глаза в одной карточке.
  */
 
-export type PropertySlug = "time-square" | "venus" | "koktem-towers"
+export type PropertySlug = "time-square" | "venus" | "koktem-towers" | "koktem-grand"
 
 /** Категории фотографий — подписи к наборам визуалов из ТЗ */
 export type PhotoCategory =
@@ -134,7 +134,7 @@ export interface Property {
   photos: PropertyPhoto[]
 }
 
-/** Выделенный блок об экосистеме TMK (5.6). Присутствует на страницах всех трёх объектов. */
+/** Выделенный блок об экосистеме TMK (5.6). Присутствует на страницах всех объектов. */
 export const ECOSYSTEM = {
   title: "TMK WorkFlow — больше, чем аренда",
   paragraphs: [
@@ -431,7 +431,138 @@ const koktemTowers: Property = {
   ],
 }
 
-export const PROPERTIES: Property[] = [timeSquare, venus, koktemTowers]
+const koktemGrand: Property = {
+  slug: "koktem-grand",
+  name: "Koktem Grand",
+  path: "/koktem-grand",
+  h1: "Бизнес-центр Koktem Grand в Алматы",
+  metaTitle: "Koktem Grand — аренда офисов класса B+ на Достык 210 в Алматы | TMK WorkFlow",
+  metaDescription:
+    "Koktem Grand — бизнес-центр класса B+ на проспекте Достык, 210 в Алматы. Офис 1 250 м² на 9 этаже, ставка 18 100 ₸/м²/мес без НДС. Наземный и подземный паркинг.",
+  cover: "/koktem-grand.webp",
+  coverAlt: "Фасад бизнес-центра Koktem Grand в Алматы",
+  heroPhoto: "/Koktem Grand/facade-drone-1.webp",
+  heroPhotoAlt: "Бизнес-центр Koktem Grand класса B+, проспект Достык 210, Алматы, вид с дрона",
+  address: "проспект Достык, 210, Медеуский район, Алматы",
+  shortLabel: "Класс B+ · проспект Достык",
+  cardFacts: ["Офис 1 250 м², 9 этаж", "18 100 ₸/м²/мес без НДС", "Наземный и подземный паркинг"],
+  availabilitySummary: "Офис на 9 этаже — 1 250 м²",
+  map: { lat: 43.2300122, lng: 76.960892 },
+  description: [
+    "Бизнес-центр класса B+ на проспекте Достык: свободная планировка, центральное кондиционирование и паркинг. В ставку входят коммунальные услуги, OPEX, отделка и мебель; уборка и интернет оплачиваются отдельно.",
+  ],
+  availability: [
+    {
+      area: "1 250 м²",
+      note: "9 этаж",
+      rate: "18 100 ₸/м²/мес без НДС",
+      photos: [
+        "/Koktem Grand/office-1.webp",
+        "/Koktem Grand/office-2.webp",
+        "/Koktem Grand/office-3.webp",
+        "/Koktem Grand/office-4.webp",
+        "/Koktem Grand/office-5.webp",
+        "/Koktem Grand/office-6.webp",
+        "/Koktem Grand/office-7.webp",
+        "/Koktem Grand/office-8.webp",
+        "/Koktem Grand/office-9.webp",
+        "/Koktem Grand/office-10.webp",
+        "/Koktem Grand/office-11.webp",
+      ],
+    },
+  ],
+  splitNote:
+    "В ставку входят коммунальные услуги, OPEX, отделка и мебель. Уборка и интернет оплачиваются отдельно.",
+  specs: [
+    { label: "Класс", value: "B+" },
+    { label: "Статус", value: "введён в эксплуатацию" },
+    { label: "Год постройки", value: "2014" },
+    { label: "Общая площадь", value: "56 000 м²" },
+    { label: "Планировка", value: "свободная" },
+    { label: "Этажность", value: "14 этажей" },
+    { label: "Высота потолков", value: "3,5 м" },
+    { label: "Лифты", value: "есть" },
+    { label: "Вентиляция", value: "приточно-вытяжная" },
+    { label: "Кондиционирование", value: "центральное" },
+    { label: "Сейсмоустойчивость", value: "9" },
+    { label: "Наземный паркинг", value: "50 мест" },
+    { label: "Подземный паркинг", value: "130 мест" },
+  ],
+  advantages: [
+    { icon: "class", label: "Класс B+" },
+    { icon: "layout", label: "Свободная планировка" },
+    { icon: "ceiling", label: "Высота потолков — 3,5 м" },
+    { icon: "elevator", label: "Лифты" },
+    { icon: "ventilation", label: "Приточно-вытяжная вентиляция" },
+    { icon: "cooling", label: "Центральное кондиционирование" },
+    { icon: "parking", label: "50 наземных и 130 подземных мест" },
+    { icon: "location", label: "Проспект Достык, 210" },
+  ],
+  photos: [
+    {
+      src: "/Koktem Grand/facade-drone-1.webp",
+      alt: "Бизнес-центр Koktem Grand на проспекте Достык, вид с дрона",
+      category: "facade",
+    },
+    {
+      src: "/Koktem Grand/office-1.webp",
+      alt: "Офис на 9 этаже Koktem Grand: open space с ресепшн и рабочими местами",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-2.webp",
+      alt: "Офис на 9 этаже Koktem Grand: лаунж-зона у стеклянной перегородки",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-3.webp",
+      alt: "Рабочая зона офиса на 9 этаже Koktem Grand",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-4.webp",
+      alt: "Переговорная и рабочие места в офисе Koktem Grand",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-5.webp",
+      alt: "Офисное пространство Koktem Grand с панорамными окнами",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-6.webp",
+      alt: "Коридор и кабинеты офиса на 9 этаже Koktem Grand",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-7.webp",
+      alt: "Рабочие места у окна в офисе Koktem Grand",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-8.webp",
+      alt: "Open space офиса 1 250 м² в Koktem Grand",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-9.webp",
+      alt: "Зона переговоров в офисе Koktem Grand",
+      category: "office9",
+    },
+    {
+      src: "/Koktem Grand/office-10.webp",
+      alt: "Кухня-кофепойнт в офисе Koktem Grand",
+      category: "kitchen",
+    },
+    {
+      src: "/Koktem Grand/office-11.webp",
+      alt: "Общая зона офиса на 9 этаже Koktem Grand",
+      category: "office9",
+    },
+  ],
+}
+
+export const PROPERTIES: Property[] = [timeSquare, venus, koktemTowers, koktemGrand]
 
 export const getProperty = (slug: PropertySlug): Property => {
   const property = PROPERTIES.find((item) => item.slug === slug)
@@ -442,6 +573,7 @@ export const getProperty = (slug: PropertySlug): Property => {
 export const TIME_SQUARE = timeSquare
 export const VENUS = venus
 export const KOKTEM_TOWERS = koktemTowers
+export const KOKTEM_GRAND = koktemGrand
 
 /** Варианты поля «Интересующий объект» в формах (9.2 ТЗ) */
 export const HELP_SELECT_PROPERTY = "Помогите подобрать"

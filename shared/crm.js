@@ -17,8 +17,8 @@ export const ANY = "Все"
 /* Справочники (разделы 4, 6, 7, 8, 12)                                */
 /* ------------------------------------------------------------------ */
 
-/** Три бизнес-центра TMK. Используется там, где нужен фактический объект. */
-export const BUILDINGS = /** @type {const} */ (["Time Square", "Venus", "Koktem Towers"])
+/** Бизнес-центры TMK. Используется там, где нужен фактический объект. */
+export const BUILDINGS = /** @type {const} */ (["Time Square", "Venus", "Koktem Towers", "Koktem Grand"])
 
 export const OFFICE_FORMATS = /** @type {const} */ ([
   "Офис",
@@ -32,6 +32,7 @@ export const PROPERTY_OPTIONS = /** @type {const} */ ([
   "Time Square",
   "Venus",
   "Koktem Towers",
+  "Koktem Grand",
   "Помогите подобрать",
   "Несколько объектов",
   "Любой подходящий объект",

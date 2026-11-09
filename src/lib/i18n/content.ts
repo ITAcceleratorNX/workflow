@@ -156,6 +156,238 @@ const kkOverlays: Record<PropertySlug, PropertyOverlay> = {
       { label: "Жерүсті қонақ және жер асты паркинг" },
     ],
   },
+  "koktem-grand": {
+    h1: "Алматыдағы Koktem Grand бизнес-орталығы",
+    metaTitle: "Koktem Grand — Достық 210-дағы B+ класты офис жалдау, Алматы | TMK WorkFlow",
+    metaDescription:
+      "Koktem Grand — Алматы, Достық даңғылы, 210-дағы B+ класты бизнес-орталық. 9-қабатта 1 250 м² офис. Жерүсті және жер асты паркинг.",
+    coverAlt: "Алматыдағы Koktem Grand бизнес-орталығының қасбеті",
+    heroPhotoAlt: "B+ класты Koktem Grand бизнес-орталығы, Достық даңғылы 210, Алматы",
+    address: "Достық даңғылы, 210, Медеу ауданы, Алматы",
+    shortLabel: "B+ класс · Достық даңғылы",
+    cardFacts: ["Офис 1 250 м², 9-қабат", "18 100 ₸/м²/ай ҚҚС-сыз", "Жерүсті және жер асты паркинг"],
+    availabilitySummary: "9-қабаттағы офис — 1 250 м²",
+    description: [
+      "Достық даңғылындағы B+ класты бизнес-орталық: еркін жоспарлау, орталық кондиционерлеу және паркинг. Ставкаға коммуналдық қызметтер, OPEX, әрлеу және жиһаз кіреді; тазалау мен интернет бөлек төленеді.",
+    ],
+    availability: [{ note: "9-қабат", rate: "18 100 ₸/м²/ай ҚҚС-сыз" }],
+    splitNote:
+      "Ставкаға коммуналдық қызметтер, OPEX, әрлеу және жиһаз кіреді. Тазалау мен интернет бөлек төленеді.",
+    specs: [
+      { label: "Класс", value: "B+" },
+      { label: "Мәртебесі", value: "пайдалануға берілген" },
+      { label: "Салынған жылы", value: "2014" },
+      { label: "Жалпы алаң", value: "56 000 м²" },
+      { label: "Жоспарлау", value: "еркін" },
+      { label: "Қабаттылығы", value: "14 қабат" },
+      { label: "Төбе биіктігі", value: "3,5 м" },
+      { label: "Лифтілер", value: "бар" },
+      { label: "Желдету", value: "кіріс-шығыс" },
+      { label: "Кондиционерлеу", value: "орталық" },
+      { label: "Сейсмотөзімділік", value: "9" },
+      { label: "Жерүсті паркинг", value: "50 орын" },
+      { label: "Жер асты паркинг", value: "130 орын" },
+    ],
+    advantages: [
+      { label: "B+ класс" },
+      { label: "Еркін жоспарлау" },
+      { label: "Төбе биіктігі — 3,5 м" },
+      { label: "Лифтілер" },
+      { label: "Кіріс-шығыс желдету" },
+      { label: "Орталық кондиционерлеу" },
+      { label: "50 жерүсті және 130 жер асты орын" },
+      { label: "Достық даңғылы, 210" },
+    ],
+  },
+}
+
+const enOverlays: Record<PropertySlug, PropertyOverlay> = {
+  "time-square": {
+    h1: "Time Square business center in Almaty",
+    metaTitle: "Time Square — Class A office lease in Almaty | TMK WorkFlow",
+    metaDescription:
+      "Time Square — Class A business center in Samal-3, Almaty. Office blocks from 900 m² on floors 2 and 3, 400 m² retail on the ground floor, underground parking for 72 cars.",
+    coverAlt: "Time Square business center in Almaty, drone view with Zailiysky Alatau mountains",
+    heroPhotoAlt:
+      "Class A Time Square business center in Samal-3, Almaty, with a panorama of the Zailiysky Alatau mountains",
+    address: "Samal-3 microdistrict, 15/1, Almaty",
+    shortLabel: "Class A · Samal-3",
+    cardFacts: ["Office blocks from 900 m²", "Retail 400 m²", "Underground parking"],
+    availabilitySummary: "Office blocks on floors 2 and 3, retail on floor 1",
+    description: [
+      "A new premium Class A business center in a top location in Almaty. Modern engineering, professional PM and FM services, steady foot traffic, excellent transport access, and prestige — guaranteed at Time Square.",
+    ],
+    availability: [
+      { note: "office block, floor 2", rate: "25,000 ₸/m²/month excl. VAT" },
+      { note: "office block, floor 3", rate: "25,000 ₸/m²/month excl. VAT" },
+      { note: "retail, floor 1", rate: "19,000 ₸/m²/month excl. VAT" },
+    ],
+    splitNote: "Office and retail areas can be subdivided",
+    specs: [
+      { label: "Class", value: "A" },
+      { label: "Leasable area", value: "9,800 m²" },
+      { label: "Status", value: "commissioned" },
+      { label: "Year built", value: "2024" },
+      { label: "Total area", value: "10,000 m²" },
+      { label: "Layout", value: "open" },
+      { label: "Floors", value: "3 floors" },
+      { label: "Ceiling height", value: "3.5–4 m" },
+      { label: "Elevators", value: "3" },
+      { label: "Ventilation", value: "supply-exhaust" },
+      { label: "Air conditioning", value: "central" },
+      { label: "Ground parking", value: "15 spaces" },
+      { label: "Underground parking", value: "72 spaces" },
+    ],
+    advantages: [
+      { label: "Class A", text: "Top-tier business center" },
+      { label: "Panoramic glazing", text: "More daylight and street views" },
+      { label: "Modern engineering systems", text: "And professional FM services" },
+      {
+        label: "High-speed elevators",
+        text: "3 elevators, 1,600 kg capacity, designed for 18 people",
+      },
+      { label: "Underground parking", text: "72 parking spaces" },
+      { label: "24/7 security", text: "Security around the clock" },
+      { label: "Professional property management", text: "On the market since 2017" },
+      {
+        label: "Developed infrastructure",
+        text: "Shops, malls, pharmacies, ATMs, and EV charging nearby",
+      },
+    ],
+  },
+  venus: {
+    h1: "Venus business center in Almaty",
+    metaTitle: "Venus — Class A office lease in Almaty | TMK WorkFlow",
+    metaDescription:
+      "Venus — Class A business center in Medeu District, Almaty, 10/1 Yelebekov St. Cabins 40 and 70 m², 4 m ceilings, meeting rooms, ground parking.",
+    coverAlt: "Venus business center in Almaty, drone view",
+    heroPhotoAlt: "Class A Venus business center at 10/1 Yelebekov St., Almaty, drone view with mountains",
+    address: "10/1 Yelebekov St., Medeu District, Almaty",
+    shortLabel: "Class A · Medeu District",
+    cardFacts: ["4 m ceilings", "Cabins", "Ground parking"],
+    availabilitySummary: "Cabins",
+    description: [
+      "A serviced office in the heart of business Almaty, all-inclusive rate format. Meeting rooms, acoustic pods, ESG standards, PropTech innovations, and developed infrastructure await you.",
+    ],
+    availability: [
+      { note: "3 cabins", rate: "25,000 ₸/m²/month excl. VAT" },
+      { note: "1 cabin", rate: "25,000 ₸/m²/month excl. VAT" },
+    ],
+    specs: [
+      { label: "Class", value: "A" },
+      { label: "Status", value: "commissioned" },
+      { label: "Year built", value: "2021" },
+      { label: "Layout", value: "cabins" },
+      { label: "Ceiling height", value: "4 m" },
+      { label: "Elevators", value: "2" },
+      { label: "Ventilation", value: "supply-exhaust" },
+      { label: "Air conditioning", value: "local" },
+      { label: "Parking", value: "ground" },
+    ],
+    advantages: [
+      { label: "Class A" },
+      { label: "Ceiling height — 4 m" },
+      { label: "Cabin layout" },
+      { label: "2 elevators" },
+      { label: "Supply-exhaust ventilation" },
+      { label: "Local air conditioning" },
+      { label: "Ground parking" },
+    ],
+  },
+  "koktem-towers": {
+    h1: "Koktem Towers business center in Almaty",
+    metaTitle: "Koktem Towers — Class A office lease on Dostyk 180, Almaty | TMK WorkFlow",
+    metaDescription:
+      "Koktem Towers — Class A business center at 180 Dostyk Avenue, Almaty. 95 m² office on floor 3 and entire floor 9 — 642 m². Ground and underground parking.",
+    coverAlt: "Facade of Koktem Towers business center in Almaty",
+    heroPhotoAlt: "Class A Koktem Towers business center, 180 Dostyk Avenue, Almaty, drone view",
+    address: "180 Dostyk Avenue, Medeu District, Almaty",
+    shortLabel: "Class A · Dostyk Avenue",
+    cardFacts: ["Open Space / cabins", "Entire floor 9 — 642 m²", "Ground and underground parking"],
+    availabilitySummary: "Office on floor 3 and entire floor 9",
+    description: [
+      "An iconic property in the city CBD, the preferred choice of Big 4 consultancies and FMCG leaders — an ideal long-term lease solution for location and a wide choice of formats.",
+    ],
+    availability: [
+      { note: "floor 3, 3 cabins", rate: "18,000 ₸/m²/month excl. VAT" },
+      { note: "entire floor 9", rate: "18,000 ₸/m²/month excl. VAT" },
+    ],
+    rateTiers: [
+      { rate: "18,000 ₸/m²/month excl. VAT", note: "basic fit-out without layout changes" },
+      { rate: "21,000 ₸/m²/month excl. VAT", note: "fit-out per brief + cleaning" },
+      { rate: "25,000 ₸/m²/month excl. VAT", note: "serviced office" },
+    ],
+    specs: [
+      { label: "Class", value: "A" },
+      { label: "Status", value: "commissioned" },
+      { label: "Year built", value: "2011" },
+      { label: "Layout", value: "Open Space / cabins" },
+      { label: "Elevators", value: "3" },
+      { label: "Ventilation", value: "supply-exhaust" },
+      { label: "Air conditioning", value: "central" },
+      { label: "Parking", value: "ground for guests, underground for tenants" },
+    ],
+    advantages: [
+      { label: "Class A" },
+      { label: "Open Space and cabin layout" },
+      { label: "3 elevators" },
+      { label: "Supply-exhaust ventilation" },
+      { label: "Central air conditioning" },
+      { label: "Guest ground and underground parking" },
+    ],
+  },
+  "koktem-grand": {
+    h1: "Koktem Grand business center in Almaty",
+    metaTitle: "Koktem Grand — Class B+ office lease at Dostyk 210 in Almaty | TMK WorkFlow",
+    metaDescription:
+      "Koktem Grand — Class B+ business center at 210 Dostyk Avenue, Almaty. 1 250 m² office on floor 9, rate 18 100 ₸/m²/month excl. VAT. Ground and underground parking.",
+    coverAlt: "Facade of Koktem Grand business center in Almaty",
+    heroPhotoAlt: "Class B+ Koktem Grand business center, 210 Dostyk Avenue, Almaty, drone view",
+    address: "210 Dostyk Avenue, Medeu District, Almaty",
+    shortLabel: "Class B+ · Dostyk Avenue",
+    cardFacts: ["1 250 m² office, floor 9", "18 100 ₸/m²/month excl. VAT", "Ground and underground parking"],
+    availabilitySummary: "Office on floor 9 — 1 250 m²",
+    description: [
+      "A Class B+ business center on Dostyk Avenue: open layout, central air conditioning, and parking. The rate includes utilities, OPEX, fit-out, and furniture; cleaning and internet are paid separately.",
+    ],
+    availability: [{ note: "floor 9", rate: "18 100 ₸/m²/month excl. VAT" }],
+    splitNote:
+      "The rate includes utilities, OPEX, fit-out, and furniture. Cleaning and internet are paid separately.",
+    specs: [
+      { label: "Class", value: "B+" },
+      { label: "Status", value: "commissioned" },
+      { label: "Year built", value: "2014" },
+      { label: "Total area", value: "56 000 m²" },
+      { label: "Layout", value: "open" },
+      { label: "Floors", value: "14 floors" },
+      { label: "Ceiling height", value: "3.5 m" },
+      { label: "Elevators", value: "yes" },
+      { label: "Ventilation", value: "supply-exhaust" },
+      { label: "Air conditioning", value: "central" },
+      { label: "Seismic resistance", value: "9" },
+      { label: "Ground parking", value: "50 spaces" },
+      { label: "Underground parking", value: "130 spaces" },
+    ],
+    advantages: [
+      { label: "Class B+" },
+      { label: "Open layout" },
+      { label: "Ceiling height — 3.5 m" },
+      { label: "Elevators" },
+      { label: "Supply-exhaust ventilation" },
+      { label: "Central air conditioning" },
+      { label: "50 ground and 130 underground spaces" },
+      { label: "210 Dostyk Avenue" },
+    ],
+  },
+}
+
+const enEcosystem = {
+  title: "TMK WorkFlow — more than a lease",
+  paragraphs: [
+    "TMK is not just a landlord but an entry point into a working business ecosystem. Leasing an office in TMK WorkFlow gives your company access to the group’s partner network: retail, automotive, finance, services — we help tenants who have something to offer each other find common ground. TMK’s administrative resources open doors to specialist organizations and support negotiations at the executive level — from idea to signed agreements. Inside the ecosystem, real money and client flows take shape: your business turnover grows together with your neighbors in the building.",
+    "Proof — not promises, but closed deals: office lease grew into cross-investments and a joint venture (Qaitadan, TMK Techno Horizon); furniture supply — into site development (Pomo Design Center); MFO office lease — into a financial partnership with Doscar Group auto dealers.",
+    "WorkFlow tenants also get priority access to the group’s digital and marketing audits — diagnosing business growth points starts as early as the move-in stage.",
+  ],
 }
 
 const kkEcosystem = {
@@ -205,6 +437,7 @@ function applyOverlay(property: Property, overlay: PropertyOverlay): Property {
 export function getLocalizedProperty(slug: PropertySlug, locale: Locale): Property {
   const property = getProperty(slug)
   if (locale === "ru") return property
+  if (locale === "en") return applyOverlay(property, enOverlays[slug])
   return applyOverlay(property, kkOverlays[slug])
 }
 
@@ -223,10 +456,12 @@ export function getLocalizedEcosystem(locale: Locale) {
       ],
     }
   }
+  if (locale === "en") return enEcosystem
   return kkEcosystem
 }
 
 export function getPhotoCategoryLabel(category: PhotoCategory, locale: Locale): string {
   if (locale === "ru") return PHOTO_CATEGORY_LABELS[category]
+  if (locale === "en") return messages.en.photoCategories[category] ?? PHOTO_CATEGORY_LABELS[category]
   return messages.kk.photoCategories[category] ?? PHOTO_CATEGORY_LABELS[category]
 }

@@ -29,11 +29,12 @@ const fromEmail = () => process.env.LEAD_FROM_EMAIL || "TMK WorkFlow <noreply@tm
 const registryUrl = () => process.env.LEADS_REGISTRY_URL || ""
 const registryToken = () => process.env.LEADS_REGISTRY_TOKEN || ""
 
-const PROPERTIES = ["Time Square", "Venus", "Koktem Towers", "Помогите подобрать"]
+const PROPERTIES = ["Time Square", "Venus", "Koktem Towers", "Koktem Grand", "Помогите подобрать"]
 const AREAS_BY_PROPERTY = {
   "Time Square": ["900 м²", "400 м²"],
   Venus: ["70 м²", "40 м²"],
   "Koktem Towers": ["95 м²", "642 м²"],
+  "Koktem Grand": ["1 250 м²"],
 }
 const PHONE_PATTERN = /^\+7\d{10}$/
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}$/

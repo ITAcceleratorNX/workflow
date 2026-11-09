@@ -180,11 +180,11 @@ const ru: Messages = {
   home: {
     seoTitle: "TMK WorkFlow — офисы и коммерческие помещения в аренду в Алматы",
     seoDescription:
-      "Аренда офисов в Алматы: бизнес-центры Time Square, Venus и Koktem Towers класса А. Подберём объект и формат офиса под задачи компании.",
+      "Аренда офисов в Алматы: четыре бизнес-центра классов А и B+ — Time Square, Venus, Koktem Towers и Koktem Grand. Подберём объект и формат офиса под задачи компании.",
     objectsEyebrow: "Бизнес-центры",
     objectsTitle: "Выберите объект",
     objectsDescription:
-      "Премиальные офисы и сервисные пространства в ключевых деловых локациях Алматы. Выберите объект, чтобы изучить планировки и условия аренды.",
+      "Четыре бизнес-центра классов А и B+: премиальные офисы и сервисные пространства в ключевых деловых локациях Алматы. Выберите объект, чтобы изучить планировки и условия аренды.",
     viewObject: "Смотреть",
     availabilityEyebrow: "Доступно сейчас",
     availabilityTitle: "Актуальные площади по всем БЦ",
@@ -215,7 +215,7 @@ const ru: Messages = {
     description:
       "Подберём офис, сервисное пространство или решение под ключ под задачи вашей компании. Сопроводим от заявки до заезда.",
     cta: "Подобрать офис",
-    objectsLine: "Time Square · Venus · Koktem Towers",
+    objectsLine: "Time Square · Venus · Koktem Towers · Koktem Grand",
   },
   formats: {
     eyebrow: "ФОРМАТЫ ОФИСНЫХ РЕШЕНИЙ",
@@ -393,11 +393,11 @@ const kk: Messages = {
   home: {
     seoTitle: "TMK WorkFlow — Алматыдағы жалға берілетін офистер мен коммерциялық үй-жайлар",
     seoDescription:
-      "Алматыдағы офис жалдау: Time Square, Venus және Koktem Towers А класты бизнес-орталықтары. Компания міндеттеріне сай нысан мен форматты таңдаймыз.",
+      "Алматыдағы офис жалдау: Time Square, Venus, Koktem Towers және Koktem Grand — А және B+ класты төрт бизнес-орталық. Компания міндеттеріне сай нысан мен форматты таңдаймыз.",
     objectsEyebrow: "Бизнес-орталықтар",
     objectsTitle: "Нысанды таңдаңыз",
     objectsDescription:
-      "Алматының негізгі іскерлік аймақтарындағы премиум офистер мен сервистік кеңістіктер. Жоспарлар мен жалдау шарттарын көру үшін нысанды таңдаңыз.",
+      "А және B+ класты төрт бизнес-орталық: Алматының негізгі іскерлік аймақтарындағы премиум офистер мен сервистік кеңістіктер. Жоспарлар мен жалдау шарттарын көру үшін нысанды таңдаңыз.",
     viewObject: "Қарау",
     availabilityEyebrow: "Қазір қолжетімді",
     availabilityTitle: "Барлық БО бойынша өзекті алаңдар",
@@ -428,7 +428,7 @@ const kk: Messages = {
     description:
       "Компанияңыздың міндеттеріне сай офис, сервистік кеңістік немесе кілтпен дайын шешімді таңдаймыз. Өтінімнен кіруге дейін бірге жүреміз.",
     cta: "Офис таңдау",
-    objectsLine: "Time Square · Venus · Koktem Towers",
+    objectsLine: "Time Square · Venus · Koktem Towers · Koktem Grand",
   },
   formats: {
     eyebrow: "ОФИС ШЕШІМДЕРІНІҢ ФОРМАТТАРЫ",
@@ -571,4 +571,216 @@ const kk: Messages = {
   },
 }
 
-export const messages: Record<Locale, Messages> = { ru, kk }
+const en: Messages = {
+  nav: {
+    objects: "Properties",
+    contactUs: "Contact us",
+    openMenu: "Open menu",
+    closeMenu: "Close menu",
+    call: "Call",
+    tagline: "Commercial real estate",
+  },
+  footer: {
+    about:
+      "Office and commercial space in Almaty. We’ll find the right format for your company and support you from inquiry to move-in.",
+    objects: "Properties",
+    contacts: "Contact",
+    rights: "All rights reserved.",
+    privacy: "Privacy policy",
+  },
+  common: {
+    whatsapp: "WhatsApp",
+    selectOffice: "Find an office",
+    bookViewing: "Book a viewing",
+    sendRequest: "Submit request",
+    submitting: "Sending…",
+    orCall: "Or call:",
+    closeForm: "Close form",
+    privacyPolicy: "privacy policy",
+    privacyConsent: "I agree to the processing of personal data in accordance with the",
+    privacyConsentPrefix: "I agree to the processing of personal data in accordance with the",
+    privacyConsentSuffix: ".",
+    withoutVat: "excl. VAT",
+  },
+  home: {
+    seoTitle: "TMK WorkFlow — offices and commercial space for lease in Almaty",
+    seoDescription:
+      "Office lease in Almaty: four Class A and B+ business centers — Time Square, Venus, Koktem Towers, and Koktem Grand. We’ll match the property and office format to your company’s needs.",
+    objectsEyebrow: "Business centers",
+    objectsTitle: "Choose a property",
+    objectsDescription:
+      "Four Class A and B+ business centers: premium offices and serviced spaces in Almaty’s key business districts. Select a property to explore layouts and lease terms.",
+    viewObject: "View",
+    availabilityEyebrow: "Available now",
+    availabilityTitle: "Current spaces across all business centers",
+    availabilityColumns: {
+      property: "Business center",
+      floor: "Floor / block",
+      area: "Area",
+      rate: "Rate",
+      action: "Book a viewing",
+    },
+    areaFrom: "from {value}",
+    rateFrom: "from {value}",
+    ratePer: "per {unit}",
+    book: "Book",
+    mapEyebrow: "Office search",
+    mapTitle: "Not sure which office to choose?",
+    mapDescription:
+      "Leave a request — we’ll find the right business center and office format for your company.",
+    viewingEyebrow: "Book a viewing",
+    viewingTitle: "See it in person",
+    viewingDescription:
+      "Leave a request — we’ll agree on a convenient time, show available spaces, and answer questions about lease terms.",
+  },
+  hero: {
+    eyebrow: "COMMERCIAL REAL ESTATE · ALMATY",
+    title: "Offices for business",
+    titleAccent: "in Almaty",
+    description:
+      "We’ll find an office, serviced space, or turnkey solution for your company. We support you from inquiry to move-in.",
+    cta: "Find an office",
+    objectsLine: "Time Square · Venus · Koktem Towers · Koktem Grand",
+  },
+  formats: {
+    eyebrow: "OFFICE SOLUTION FORMATS",
+    title: "For different business needs",
+    description:
+      "These formats help clarify your request — choosing a format does not limit the catalog.",
+    cards: [
+      {
+        title: "Office",
+        text: "A classic office in a business center for lease: choose area and floor to fit your team structure.",
+        imageAlt: "Modern office space with lounge and meeting rooms",
+      },
+      {
+        title: "Serviced office",
+        text: "Ready workspace with furniture, infrastructure, and services — move in faster.",
+        imageAlt: "Serviced office with furniture and lounge area",
+      },
+      {
+        title: "Turnkey office",
+        text: "A solution for your business: selection, layout, and preparing the space for move-in.",
+        imageAlt: "Empty space prepared for turnkey office fit-out",
+      },
+    ],
+  },
+  property: {
+    about: "About the property",
+    address: "Address",
+    availabilityEyebrow: "Available for lease",
+    availabilityTitle: "Available spaces",
+    specsEyebrow: "Specifications",
+    specsTitle: "Property snapshot",
+    advantagesEyebrow: "Advantages",
+    advantagesTitle: "Key advantages",
+    galleryEyebrow: "Photos",
+    galleryTitle: "What it looks like",
+    galleryHint: "Click a photo to open it enlarged.",
+    showAllPhotos: "Show all photos",
+    photosCount: "photos",
+    otherEyebrow: "Other properties",
+    otherTitle: "Other TMK WorkFlow business centers",
+    otherDescription:
+      "Open a property page to see available spaces, specifications, and photos.",
+    viewingTitle: "See {name} in person",
+    selectAreaAria: "Book a viewing: {area}",
+    openPhotosAria: "Open photos: {area}",
+    ratesTitle: "Rates",
+    allPhotos: "All",
+  },
+  form: {
+    name: "Name",
+    company: "Company",
+    phone: "Phone",
+    email: "Email",
+    property: "Property of interest",
+    propertyPlaceholder: "Select a property",
+    helpSelectProperty: "Help me choose",
+    comment: "Comment",
+    commentPlaceholder: "Required area, move-in timeline, wishes",
+    namePlaceholder: "How should we address you",
+    companyPlaceholder: "Company name",
+    emailPlaceholder: "name@company.kz",
+    nameRequired: "Please enter your name",
+    phoneRequired: "Please enter your phone number",
+    phoneIncomplete: "Enter the full number: +7 (___) ___-__-__",
+    emailInvalid: "Check your email address",
+    propertyRequired: "Please select a property",
+    propertyInvalid: "Please select a property from the list",
+    consentRequired: "Consent to personal data processing is required",
+    success: "Thank you! Your request was sent successfully. Our manager will contact you shortly.",
+    errorRetry: "Try sending again or message us on WhatsApp — we’ll reply quickly.",
+    writeWhatsApp: "Message on WhatsApp",
+    honeypot: "Do not fill in this field",
+  },
+  leadModal: {
+    heroSelect: {
+      title: "Find an office",
+      description: "Leave your contacts — we’ll suggest suitable options and get back to you.",
+    },
+    homeSelect: {
+      title: "Find an office",
+      description:
+        "Leave a request — we’ll find the right business center and office format for your company.",
+    },
+    serviced: {
+      title: "Find a serviced office",
+      description: "We’ll tell you about available serviced spaces and move-in terms.",
+    },
+    viewing: {
+      title: "Book a viewing",
+      description: "We’ll agree on a convenient time and show available spaces.",
+    },
+    headerContact: {
+      title: "Contact us",
+      description: "Leave a request — a manager will contact you shortly.",
+    },
+    propertyContact: {
+      title: "Contact us",
+      description: "Leave a request — a manager will contact you shortly.",
+    },
+    footerContact: {
+      title: "Contact us",
+      description: "Leave a request — a manager will contact you shortly.",
+    },
+  },
+  whatsappGate: {
+    title: "Leave your phone to connect on WhatsApp",
+    description: "We’ll open WhatsApp after you submit your phone number",
+    submit: "Go to WhatsApp",
+    fallbackHint: "If WhatsApp didn’t open automatically, click the button below.",
+    openWhatsApp: "Open WhatsApp",
+    consent: "By clicking the button, you agree to personal data processing",
+    phoneError: "Enter the full number: +7 (___) ___-__-__",
+  },
+  photoCategories: {
+    facade: "Drone facade",
+    ground: "Ground-level view",
+    entrance: "Entrance group",
+    hall: "Lobby",
+    commerce: "Retail",
+    kitchen: "Kitchen",
+    meeting: "Meeting rooms",
+    offices: "Offices",
+    office3: "Office, floor 3",
+    office9: "Office, floor 9",
+    elevators: "Elevators",
+    common: "Common areas",
+    parking: "Parking",
+    renders: "Project renders",
+    infrastructure: "Infrastructure",
+  },
+  notFound: {
+    title: "Page not found",
+    description: "This page doesn’t exist. Go to the home page or choose a property.",
+    home: "Home",
+  },
+  privacy: {
+    title: "Privacy policy",
+    seoTitle: "Privacy policy | TMK WorkFlow",
+    seoDescription: "Personal data processing policy for the TMK WorkFlow website.",
+  },
+}
+
+export const messages: Record<Locale, Messages> = { ru, kk, en }

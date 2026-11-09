@@ -24,6 +24,7 @@ function SiteRoutes() {
               <Route path="/time-square" element={<PropertyPage slug="time-square" />} />
               <Route path="/venus" element={<PropertyPage slug="venus" />} />
               <Route path="/koktem-towers" element={<PropertyPage slug="koktem-towers" />} />
+              <Route path="/koktem-grand" element={<PropertyPage slug="koktem-grand" />} />
               <Route path="/privacy" element={<PrivacyPolicyPage />} />
               <Route path="*" element={<NotFoundPage />} />
             </Routes>
