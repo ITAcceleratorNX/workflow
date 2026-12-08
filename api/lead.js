@@ -32,7 +32,7 @@ const registryToken = () => process.env.LEADS_REGISTRY_TOKEN || ""
 const PROPERTIES = ["Time Square", "Venus", "Koktem Towers", "Koktem Grand", "Помогите подобрать"]
 const AREAS_BY_PROPERTY = {
   "Time Square": ["900 м²", "400 м²"],
-  Venus: ["70 м²", "40 м²"],
+  Venus: ["70 м²", "96 м²"],
   "Koktem Towers": ["95 м²", "642 м²"],
   "Koktem Grand": ["1 250 м²"],
 }

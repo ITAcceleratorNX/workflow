@@ -79,20 +79,22 @@ const kkOverlays: Record<PropertySlug, PropertyOverlay> = {
     h1: "Алматыдағы Venus бизнес-орталығы",
     metaTitle: "Venus — Алматыдағы А класты бизнес-орталықта офис жалдау | TMK WorkFlow",
     metaDescription:
-      "Venus — Алматы, Медеу ауданы, Елебеков к. 10/1-дегі А класты бизнес-орталық. 40 және 70 м² кабинеттер, төбе 4 м, келіссөз бөлмелері, жерүсті паркинг.",
+      "Venus — Алматы, Медеу ауданы, Елебеков к. 10/1-дегі А класты бизнес-орталық. 70 және 96 м² офистер, ставка 21 500 ₸/м²/ай ҚҚС-сыз. Төбе 4 м, жерүсті паркинг.",
     coverAlt: "Алматыдағы Venus бизнес-орталығы, дроннан көрініс",
     heroPhotoAlt: "Алматы, Елебеков к. 10/1-дегі А класты Venus бизнес-орталығы, дроннан тау аясында",
     address: "Елебеков к., 10/1, Медеу ауданы, Алматы",
     shortLabel: "А класс · Медеу ауданы",
-    cardFacts: ["Төбе 4 м", "Кабинеттер", "Жерүсті паркинг"],
-    availabilitySummary: "Кабинеттер",
+    cardFacts: ["Офистер 70 және 96 м²", "21 500 ₸/м²/ай ҚҚС-сыз", "All inclusive"],
+    availabilitySummary: "Офистер 70 және 96 м²",
     description: [
-      "Іскер Алматының қақ ортасындағы сервистік офис, ставка форматы — All inclusive. Келіссөз бөлмелері, акустикалық кабиналар, ESG стандарттары, PropTech инновациялары және дамыған инфрақұрылым сізді күтеді.",
+      "Іскер Алматының қақ ортасындағы сервистік офис. Бірыңғай ставка 21 500 ₸/м²/ай ҚҚС-сыз. Ставкаға жиһаз, интернет, пайдалану шығындары, коммуналдық қызметтер және жөндеу кіреді. Келіссөз бөлмелері, акустикалық кабиналар, ESG стандарттары, PropTech инновациялары және дамыған инфрақұрылым.",
     ],
     availability: [
-      { note: "3 кабинет", rate: "25 000 ₸/м²/ай ҚҚС-сыз" },
-      { note: "1 кабинет", rate: "25 000 ₸/м²/ай ҚҚС-сыз" },
+      { note: "3 кабинет", rate: "21 500 ₸/м²/ай ҚҚС-сыз" },
+      { note: "дайын офис", rate: "21 500 ₸/м²/ай ҚҚС-сыз" },
     ],
+    splitNote:
+      "Ставкаға жиһаз, интернет, пайдалану шығындары, коммуналдық қызметтер және жөндеу кіреді.",
     specs: [
       { label: "Класс", value: "A" },
       { label: "Мәртебесі", value: "пайдалануға берілген" },
@@ -259,20 +261,22 @@ const enOverlays: Record<PropertySlug, PropertyOverlay> = {
     h1: "Venus business center in Almaty",
     metaTitle: "Venus — Class A office lease in Almaty | TMK WorkFlow",
     metaDescription:
-      "Venus — Class A business center in Medeu District, Almaty, 10/1 Yelebekov St. Cabins 40 and 70 m², 4 m ceilings, meeting rooms, ground parking.",
+      "Venus — Class A business center in Medeu District, Almaty, 10/1 Yelebekov St. Offices 70 and 96 m², rate 21 500 ₸/m²/month excl. VAT. 4 m ceilings, ground parking.",
     coverAlt: "Venus business center in Almaty, drone view",
     heroPhotoAlt: "Class A Venus business center at 10/1 Yelebekov St., Almaty, drone view with mountains",
     address: "10/1 Yelebekov St., Medeu District, Almaty",
     shortLabel: "Class A · Medeu District",
-    cardFacts: ["4 m ceilings", "Cabins", "Ground parking"],
-    availabilitySummary: "Cabins",
+    cardFacts: ["Offices 70 and 96 m²", "21 500 ₸/m²/month excl. VAT", "All inclusive"],
+    availabilitySummary: "Offices 70 and 96 m²",
     description: [
-      "A serviced office in the heart of business Almaty, all-inclusive rate format. Meeting rooms, acoustic pods, ESG standards, PropTech innovations, and developed infrastructure await you.",
+      "A serviced office in the heart of business Almaty. Unified rate 21 500 ₸/m²/month excl. VAT. The rate includes furniture, internet, operating expenses, utilities, and fit-out. Meeting rooms, acoustic pods, ESG standards, PropTech innovations, and developed infrastructure.",
     ],
     availability: [
-      { note: "3 cabins", rate: "25,000 ₸/m²/month excl. VAT" },
-      { note: "1 cabin", rate: "25,000 ₸/m²/month excl. VAT" },
+      { note: "3 cabins", rate: "21 500 ₸/m²/month excl. VAT" },
+      { note: "ready office", rate: "21 500 ₸/m²/month excl. VAT" },
     ],
+    splitNote:
+      "The rate includes furniture, internet, operating expenses, utilities, and fit-out.",
     specs: [
       { label: "Class", value: "A" },
       { label: "Status", value: "commissioned" },

@@ -275,7 +275,7 @@ const venus: Property = {
   h1: "Бизнес-центр Venus в Алматы",
   metaTitle: "Venus — аренда офисов в бизнес-центре класса А в Алматы | TMK WorkFlow",
   metaDescription:
-    "Venus — бизнес-центр класса А в Медеуском районе Алматы, ул. Елебекова 10/1. Кабинеты 40 и 70 м², потолки 4 м, переговорные комнаты, наземный паркинг.",
+    "Venus — бизнес-центр класса А в Медеуском районе Алматы, ул. Елебекова 10/1. Офисы 70 и 96 м², ставка 21 500 ₸/м²/мес без НДС. Потолки 4 м, наземный паркинг.",
   cover: "/Venus/cover.webp",
   coverAlt: "Бизнес-центр Venus в Алматы, вид с дрона",
   heroPhoto: "/Venus/facade-drone-1.webp",
@@ -283,26 +283,28 @@ const venus: Property = {
     "Бизнес-центр Venus класса А на ул. Елебекова 10/1 в Алматы, вид с дрона на фоне гор",
   address: "ул. Елебекова, 10/1, Медеуский район, Алматы",
   shortLabel: "Класс А · Медеуский район",
-  cardFacts: ["Потолки 4 м", "Кабинеты", "Наземный паркинг"],
-  availabilitySummary: "Кабинеты",
+  cardFacts: ["Офисы 70 и 96 м²", "21 500 ₸/м²/мес без НДС", "All inclusive"],
+  availabilitySummary: "Офисы 70 и 96 м²",
   map: { lat: 43.228363, lng: 76.962801 },
   description: [
-    "Сервисный офис в сердце деловой Алматы, формат ставки All inclusive. Переговорные комнаты, акустические кабины, ESG-стандарты, PropTech-инновации и развитая инфраструктура ждут вас.",
+    "Сервисный офис в сердце деловой Алматы. Единая ставка 21 500 ₸/м²/мес без НДС. В стоимость входят мебель, интернет, эксплуатационные расходы, коммунальные услуги и ремонт. Переговорные комнаты, акустические кабины, ESG-стандарты, PropTech-инновации и развитая инфраструктура.",
   ],
   availability: [
     {
       area: "70 м²",
       note: "3 кабинета",
-      rate: "25 000 ₸/м²/мес без НДС",
+      rate: "21 500 ₸/м²/мес без НДС",
       photos: ["/Venus/office70-1.webp", "/Venus/office70-2.webp", "/Venus/office70-3.webp"],
     },
     {
-      area: "40 м²",
-      note: "1 кабинет",
-      rate: "25 000 ₸/м²/мес без НДС",
-      photos: ["/Venus/office40-1.webp", "/Venus/office40-2.webp"],
+      area: "96 м²",
+      note: "готовый офис",
+      rate: "21 500 ₸/м²/мес без НДС",
+      photos: ["/Venus/office96-1.webp", "/Venus/office96-2.webp", "/Venus/office96-3.webp"],
     },
   ],
+  splitNote:
+    "В ставку входят мебель, интернет, эксплуатационные расходы, коммунальные услуги и ремонт.",
   specs: [
     { label: "Класс", value: "A" },
     { label: "Статус", value: "введён в эксплуатацию" },
@@ -338,8 +340,9 @@ const venus: Property = {
     { src: "/Venus/office70-1.webp", alt: "Офис 70 м² в бизнес-центре Venus: рабочая зона у окна", category: "offices" },
     { src: "/Venus/office70-2.webp", alt: "Офис 70 м² в бизнес-центре Venus: зона отдыха и рабочее место", category: "offices" },
     { src: "/Venus/office70-3.webp", alt: "Офис 70 м² в бизнес-центре Venus: рабочие места и переговорная зона", category: "offices" },
-    { src: "/Venus/office40-1.webp", alt: "Офис 40 м² в бизнес-центре Venus", category: "offices" },
-    { src: "/Venus/office40-2.webp", alt: "Офис 40 м² в бизнес-центре Venus с переговорным столом", category: "offices" },
+    { src: "/Venus/office96-1.webp", alt: "Офис 96 м² в бизнес-центре Venus: open space у панорамных окон", category: "offices" },
+    { src: "/Venus/office96-2.webp", alt: "Офис 96 м² в бизнес-центре Venus: стеклянные кабинеты и рабочие места", category: "offices" },
+    { src: "/Venus/office96-3.webp", alt: "Офис 96 м² в бизнес-центре Venus: рабочая зона с панорамным видом", category: "offices" },
   ],
 }
 
