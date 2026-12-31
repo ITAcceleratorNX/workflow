@@ -7,8 +7,7 @@ import { Field } from "../components/fields"
 import { Sheet } from "../components/Sheet"
 import { PasswordInput } from "./PasswordInput"
 import { newPasswordProblem } from "./password"
-
-const ROLE_LABELS: Record<CrmUser["role"], string> = { admin: "Администратор", staff: "Сотрудник" }
+import { ROLE_LABELS } from "./roles"
 
 interface ProfileSheetProps {
   user: CrmUser

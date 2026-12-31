@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom"
-import { Building2, Inbox, Kanban, LogOut, Archive, CircleUserRound, Menu, Users, X, type LucideIcon } from "lucide-react"
+import { Building2, Inbox, Kanban, LogOut, Archive, CircleUserRound, IdCard, Menu, Users, X, type LucideIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { cn } from "../../lib/utils"
 import type { CrmUser } from "../api"
@@ -27,6 +27,9 @@ const ESTATE: NavItem[] = [
 
 const HEADER_BUTTON =
   "flex h-10 min-w-0 items-center gap-2 rounded-xl px-3 text-[14px] font-medium text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800"
+
+/** Раздел видит только администратор. */
+const TEAM: NavItem[] = [{ to: "/crm/staff", label: "Сотрудники", icon: IdCard, end: false }]
 
 const isRelated = (item: NavItem, path: string) => Boolean(item.related && path.startsWith(item.related))
 
@@ -100,6 +103,7 @@ export function CrmShell({ user, onSignOut, children }: CrmShellProps) {
       <nav className="flex-1 space-y-6 px-3 py-2">
         <NavGroup title="Продажи" items={SALES} onNavigate={() => setOpen(false)} />
         <NavGroup title="Управление арендой" items={ESTATE} onNavigate={() => setOpen(false)} />
+        {user.role === "admin" && <NavGroup title="Команда" items={TEAM} onNavigate={() => setOpen(false)} />}
       </nav>
     </div>
   )
@@ -131,8 +135,9 @@ export function CrmShell({ user, onSignOut, children }: CrmShellProps) {
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <p className="truncate text-[13px] font-medium text-ink-muted lg:hidden">
-            {ESTATE.find((item) => location.pathname.startsWith(item.to) || isRelated(item, location.pathname))?.label ??
-              "Продажи"}
+            {[...ESTATE, ...TEAM].find(
+              (item) => location.pathname.startsWith(item.to) || isRelated(item, location.pathname)
+            )?.label ?? "Продажи"}
           </p>
           <div className="ml-auto flex min-w-0 items-center gap-1">
             <button

@@ -206,6 +206,9 @@ const SCHEMA_SQL = `
     disabled_at    timestamptz
   );
 
+  -- Имя стоит в заявке как ответственный, поэтому двух одинаковых быть не должно
+  CREATE UNIQUE INDEX IF NOT EXISTS crm_users_name_idx ON crm_users (lower(name));
+
   -- Открытые входы. Сам токен есть только в cookie, здесь его хеш.
   CREATE TABLE IF NOT EXISTS crm_sessions (
     token_hash     text        PRIMARY KEY,

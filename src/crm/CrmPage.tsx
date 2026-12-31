@@ -11,6 +11,7 @@ import { CrmShell } from "./components/CrmShell"
 import { ContractCard } from "./contracts/ContractCard"
 import { BuildingsScreen } from "./estate/BuildingsScreen"
 import { BuildingWorkspace } from "./estate/BuildingWorkspace"
+import { StaffScreen } from "./staff/StaffScreen"
 import { TenantCard } from "./tenants/TenantCard"
 import { TenantsScreen } from "./tenants/TenantsScreen"
 
@@ -79,6 +80,8 @@ function CrmPage() {
     void api.logout().catch(() => undefined)
   }, [])
 
+  const handleMeChange = useCallback((user: CrmUser) => setAccess({ state: "signed-in", user }), [])
+
   if (access.state === "checking") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-50">
@@ -93,7 +96,11 @@ function CrmPage() {
 
   return (
     <CrmShell user={access.user} onSignOut={handleSignOut}>
-      <CrmScreen path={location.pathname} onSignOut={handleSignOut} />
+      {access.user.role === "admin" && /^\/crm\/staff\/?$/.test(location.pathname) ? (
+        <StaffScreen me={access.user} onMeChange={handleMeChange} onSignOut={handleSignOut} />
+      ) : (
+        <CrmScreen path={location.pathname} onSignOut={handleSignOut} />
+      )}
     </CrmShell>
   )
 }

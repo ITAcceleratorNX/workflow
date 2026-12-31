@@ -1,7 +1,8 @@
 /**
  * Лиды CRM.
  *
- *   GET    — список с фильтрами, поиском и постраничным выводом (разделы 3-5)
+ *   GET    - список с фильтрами, поиском и постраничным выводом (разделы 3-5),
+ *            вместе с ним managers: кого можно назначить и кто стоит в старых заявках
  *   POST   — ручное добавление лида (раздел 13)
  *   PATCH  — сохранение карточки лида, id в теле запроса (раздел 6)
  *   DELETE — удаление лида, id в параметрах запроса
@@ -18,6 +19,7 @@ import {
   setLeadArchived,
   updateLead,
 } from "../_lib/leads.js"
+import { canBeManager, listManagers } from "../_lib/users.js"
 import { LEAD_FIELD_BY_NAME, requiredFieldsFor } from "../../shared/crm.js"
 
 /**
@@ -33,13 +35,19 @@ function missingRequired(lead) {
     .map((name) => LEAD_FIELD_BY_NAME.get(name)?.label ?? name)
 }
 
+/** Назначить можно только работающего сотрудника. Уже стоящее имя сохраняется, даже если он отключён. */
+async function managerProblem({ manager }, current) {
+  if (!manager || manager === current?.manager || (await canBeManager(manager))) return ""
+  return `Сотрудника «${manager}» нет в списке. Выберите ответственного заново`
+}
+
 export default async function handler(req, res) {
   if (!(await requireSession(req, res))) return
 
   try {
     if (req.method === "GET") {
       const result = await listLeads(req.query ?? {})
-      return json(res, 200, result)
+      return json(res, 200, { ...result, managers: await listManagers() })
     }
 
     if (req.method === "DELETE") {
@@ -67,6 +75,9 @@ export default async function handler(req, res) {
           return json(res, 400, { error: `Заполните обязательные поля: ${problems.join(", ")}` })
         }
 
+        const problem = await managerProblem(values)
+        if (problem) return json(res, 400, { error: problem })
+
         return json(res, 201, { lead: await createLead(values) })
       }
 
@@ -89,6 +100,9 @@ export default async function handler(req, res) {
         if (problems.length > 0) {
           return json(res, 400, { error: `Заполните обязательные поля: ${problems.join(", ")}` })
         }
+
+        const problem = await managerProblem(values, current)
+        if (problem) return json(res, 400, { error: problem })
       }
 
       let lead = current

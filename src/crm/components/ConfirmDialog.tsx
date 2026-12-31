@@ -6,13 +6,14 @@ interface ConfirmDialogProps {
   title: string
   description: string
   confirmLabel: string
+  busyLabel?: string
   busy?: boolean
   onConfirm: () => void
   onCancel: () => void
 }
 
 /**
- * Подтверждение необратимого действия.
+ * Подтверждение опасного действия.
  *
  * Поверх карточки лида (z-50), поэтому слой выше — иначе диалог оказался бы под
  * ней. Фокус сразу на отмене: случайный Enter ничего не удалит.
@@ -21,6 +22,7 @@ export function ConfirmDialog({
   title,
   description,
   confirmLabel,
+  busyLabel = "Удаляем",
   busy = false,
   onConfirm,
   onCancel,
@@ -76,7 +78,7 @@ export function ConfirmDialog({
             className="bg-rose-600 shadow-[0_8px_20px_-8px_rgba(225,29,72,0.7)] hover:bg-rose-700 hover:shadow-[0_12px_26px_-8px_rgba(225,29,72,0.75)] focus-visible:ring-rose-500"
           >
             {busy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {busy ? "Удаляем" : confirmLabel}
+            {busy ? busyLabel : confirmLabel}
           </Button>
         </div>
       </div>

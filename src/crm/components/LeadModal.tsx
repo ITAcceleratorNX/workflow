@@ -8,7 +8,6 @@ import {
   LEAD_QUALITIES,
   LEAD_STATUSES,
   LEASE_TERMS,
-  MANAGERS,
   NEXT_ACTIONS,
   OFFICE_FORMATS,
   PROCESSING,
@@ -48,6 +47,8 @@ const SECTION_OF_FIELD: Record<string, string> = {
 
 interface LeadModalProps {
   lead: Lead | null
+  /** Сотрудники, которых можно назначить ответственными. */
+  managers: readonly string[]
   onClose: () => void
   onSave: (draft: LeadDraft) => Promise<void>
   /** Запрос на удаление. Подтверждение и сам запрос — на стороне экрана лидов. */
@@ -56,9 +57,12 @@ interface LeadModalProps {
   onRestore?: (lead: Lead) => void
 }
 
-export function LeadModal({ lead, onClose, onSave, onDelete, onArchive, onRestore }: LeadModalProps) {
+export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive, onRestore }: LeadModalProps) {
   const initial = useMemo(() => (lead ? draftFrom(lead) : emptyDraft()), [lead])
   const [draft, setDraft] = useState<LeadDraft>(initial)
+  /* Прежний ответственный мог уволиться: его имя остаётся в заявке, пока не назначат другого */
+  const managerOptions =
+    initial.manager && !managers.includes(initial.manager) ? [initial.manager, ...managers] : managers
   const [showErrors, setShowErrors] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
@@ -310,7 +314,7 @@ export function LeadModal({ lead, onClose, onSave, onDelete, onArchive, onRestor
                 <SelectInput
                   value={draft.manager ?? ""}
                   onChange={(value) => set("manager", value || null)}
-                  options={MANAGERS}
+                  options={managerOptions}
                 />
               </Field>
               <Field label="Статус лида">

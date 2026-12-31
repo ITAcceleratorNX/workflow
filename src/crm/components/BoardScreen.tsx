@@ -19,7 +19,7 @@ import { ConfirmDialog } from "./ConfirmDialog"
 import { EMPTY_FILTERS, activeFilters, toSearchParams } from "../filters"
 import { formatAreaRange, formatDate, formatPhone } from "../format"
 import * as api from "../api"
-import type { Lead, LeadDraft, LeadFilters, LeadStats, LeadStatus } from "../types"
+import type { Lead, LeadDraft, LeadFilters, LeadStats, LeadStatus, Managers } from "../types"
 
 const SETTLE_MS = 280
 const SEARCH_DEBOUNCE_MS = 350
@@ -90,6 +90,7 @@ export function BoardScreen({ onSignOut }: { onSignOut: () => void }) {
   const [filtersOpen, setFiltersOpen] = useState(false)
   const [rows, setRows] = useState<Lead[]>([])
   const [stats, setStats] = useState<LeadStats | null>(null)
+  const [managers, setManagers] = useState<Managers>({ active: [], past: [] })
   const [loading, setLoading] = useState(true)
   const [openLead, setOpenLead] = useState<Lead | null | undefined>(null)
   const [pendingDelete, setPendingDelete] = useState<Lead | null>(null)
@@ -145,6 +146,7 @@ export function BoardScreen({ onSignOut }: { onSignOut: () => void }) {
         collected.push(...data.rows)
         total = data.total
         nextStats = data.stats
+        setManagers(data.managers)
         page += 1
       } while (collected.length < total && page < 20)
 
@@ -455,7 +457,13 @@ export function BoardScreen({ onSignOut }: { onSignOut: () => void }) {
         </div>
 
         <SalesTabs />
-        <FiltersPanel open={filtersOpen} filters={filters} onChange={setFilters} onReset={resetFilters} />
+        <FiltersPanel
+          open={filtersOpen}
+          filters={filters}
+          managers={managers}
+          onChange={setFilters}
+          onReset={resetFilters}
+        />
         <ActiveFilterChips
           filters={filters}
           onClear={(key) => {
@@ -537,6 +545,7 @@ export function BoardScreen({ onSignOut }: { onSignOut: () => void }) {
       {openLead !== null && (
         <LeadModal
           lead={openLead ?? null}
+          managers={managers.active}
           onClose={() => setOpenLead(null)}
           onSave={handleSave}
           onDelete={setPendingDelete}

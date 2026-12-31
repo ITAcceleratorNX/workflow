@@ -151,12 +151,19 @@ export interface LeadStats {
   archived: number
 }
 
+/** Ответственные: active можно назначить, past только стоят в старых заявках. */
+export interface Managers {
+  active: string[]
+  past: string[]
+}
+
 export interface LeadsPage {
   rows: Lead[]
   total: number
   page: number
   pageSize: number
   stats: LeadStats
+  managers: Managers
 }
 
 export type SortColumn = "created_at" | "updated_at" | "name" | "company" | "status" | "processing" | "manager"

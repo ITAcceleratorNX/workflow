@@ -13,7 +13,7 @@ import { SalesTabs } from "./SalesTabs"
 import { Toast, type ToastMessage } from "./Toast"
 import { EMPTY_FILTERS, activeFilters, toSearchParams } from "../filters"
 import * as api from "../api"
-import type { Lead, LeadDraft, LeadFilters, LeadStats, SortColumn, SortState } from "../types"
+import type { Lead, LeadDraft, LeadFilters, LeadStats, Managers, SortColumn, SortState } from "../types"
 
 /** Поиск не должен дёргать сервер на каждую букву. */
 const SEARCH_DEBOUNCE_MS = 350
@@ -35,6 +35,7 @@ export function LeadsScreen({
   const [rows, setRows] = useState<Lead[]>([])
   const [total, setTotal] = useState(0)
   const [stats, setStats] = useState<LeadStats | null>(null)
+  const [managers, setManagers] = useState<Managers>({ active: [], past: [] })
   const [loading, setLoading] = useState(true)
   const [exporting, setExporting] = useState(false)
 
@@ -76,6 +77,7 @@ export function LeadsScreen({
       setRows(data.rows)
       setTotal(data.total)
       setStats(data.stats)
+      setManagers(data.managers)
     } catch (error) {
       if (id !== requestId.current) return
       if (error instanceof api.CrmError && error.status === 401) {
@@ -286,7 +288,13 @@ export function LeadsScreen({
         </div>
 
         <SalesTabs />
-        <FiltersPanel open={filtersOpen} filters={filters} onChange={setFilters} onReset={resetFilters} />
+        <FiltersPanel
+          open={filtersOpen}
+          filters={filters}
+          managers={managers}
+          onChange={setFilters}
+          onReset={resetFilters}
+        />
         <ActiveFilterChips filters={filters} onClear={clearFilter} />
 
         <LeadsTable
@@ -315,6 +323,7 @@ export function LeadsScreen({
       {openLead !== null && (
         <LeadModal
           lead={openLead ?? null}
+          managers={managers.active}
           onClose={() => setOpenLead(null)}
           onSave={handleSave}
           onDelete={setPendingDelete}

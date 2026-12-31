@@ -5,7 +5,6 @@ import {
   LEAD_OUTCOMES,
   LEAD_QUALITIES,
   LEAD_STATUSES,
-  MANAGERS,
   OFFICE_FORMATS,
   PROCESSING_STATES,
   PROPERTY_OPTIONS,
@@ -17,11 +16,12 @@ import { AppSelect } from "../../components/ui/AppSelect"
 import { cn } from "../../lib/utils"
 import { INPUT_BASE, INPUT_HEIGHT, LABEL_BASE, borderFor } from "./fieldStyles"
 import { FILTER_LABELS, activeFilters } from "../filters"
-import type { LeadFilters } from "../types"
+import type { LeadFilters, Managers } from "../types"
 
 interface FiltersPanelProps {
   open: boolean
   filters: LeadFilters
+  managers: Managers
   onChange: (filters: LeadFilters) => void
   onReset: () => void
 }
@@ -36,11 +36,16 @@ const SELECT_FILTERS: Array<{ key: keyof LeadFilters; options: readonly string[]
   { key: "quality", options: LEAD_QUALITIES },
   { key: "outcome", options: LEAD_OUTCOMES },
   { key: "reject_reason", options: REJECT_REASONS },
-  { key: "manager", options: MANAGERS },
 ]
 
-export function FiltersPanel({ open, filters, onChange, onReset }: FiltersPanelProps) {
+export function FiltersPanel({ open, filters, managers, onChange, onReset }: FiltersPanelProps) {
   const set = (key: keyof LeadFilters, value: string) => onChange({ ...filters, [key]: value })
+
+  /* Искать нужно и по тем, кто уже не работает: их заявки остались */
+  const names = [...managers.active, ...managers.past]
+  /* Последнюю заявку переназначили, а фильтр по прежнему имени ещё включён */
+  if (filters.manager !== ANY && !names.includes(filters.manager)) names.push(filters.manager)
+  const selects = [...SELECT_FILTERS, { key: "manager" as const, options: names }]
 
   return (
     <div
@@ -53,7 +58,7 @@ export function FiltersPanel({ open, filters, onChange, onReset }: FiltersPanelP
       <div className="overflow-hidden">
         <div className="card-base mt-3 p-4 sm:p-5">
           <div className="grid gap-x-4 gap-y-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-            {SELECT_FILTERS.map(({ key, options }) => (
+            {selects.map(({ key, options }) => (
               <label key={key} className="block">
                 <span className={LABEL_BASE}>{FILTER_LABELS[key]}</span>
                 <AppSelect

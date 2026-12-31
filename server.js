@@ -9,6 +9,7 @@ import leadHandler from "./api/lead.js"
 import whatsappLeadHandler from "./api/whatsapp-lead.js"
 import crmSession from "./api/crm/session.js"
 import crmPassword from "./api/crm/password.js"
+import crmUsers from "./api/crm/users.js"
 import crmLeads from "./api/crm/leads.js"
 import crmExport from "./api/crm/export.js"
 import crmBuildings from "./api/crm/buildings.js"
@@ -36,6 +37,7 @@ app.all("/api/lead", wrap(leadHandler))
 app.all("/api/whatsapp-lead", wrap(whatsappLeadHandler))
 app.all("/api/crm/session", wrap(crmSession))
 app.all("/api/crm/password", wrap(crmPassword))
+app.all("/api/crm/users", wrap(crmUsers))
 app.all("/api/crm/leads", wrap(crmLeads))
 app.all("/api/crm/export", wrap(crmExport))
 app.all("/api/crm/buildings", wrap(crmBuildings))

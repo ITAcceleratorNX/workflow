@@ -36,8 +36,7 @@ function coerceValue(field, raw) {
   }
 
   switch (field.type) {
-    case "text":
-    case "free": {
+    case "text": {
       const value = trimmed(raw).slice(0, field.max ?? 500)
       return value || null
     }

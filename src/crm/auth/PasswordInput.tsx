@@ -1,7 +1,7 @@
 import { useState } from "react"
 import { Eye, EyeOff } from "lucide-react"
 import { cn } from "../../lib/utils"
-import { INPUT_BASE, borderFor } from "../components/fieldStyles"
+import { INPUT_BASE, INPUT_HEIGHT, borderFor } from "../components/fieldStyles"
 
 interface PasswordInputProps {
   value: string
@@ -23,13 +23,13 @@ export function PasswordInput({ value, onChange, autoComplete }: PasswordInputPr
         autoCapitalize="none"
         spellCheck={false}
         onChange={(event) => onChange(event.target.value)}
-        className={cn(INPUT_BASE, "h-11 pr-12", borderFor())}
+        className={cn(INPUT_BASE, INPUT_HEIGHT, "pr-12", borderFor())}
       />
       <button
         type="button"
         onClick={() => setVisible((shown) => !shown)}
         aria-label={visible ? "Скрыть пароль" : "Показать пароль"}
-        className="absolute right-0.5 top-1/2 flex h-10 w-10 -translate-y-1/2 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-brand-50 hover:text-ink"
+        className="absolute right-0 top-1/2 flex h-10 w-11 -translate-y-1/2 items-center justify-center rounded-lg text-ink-soft transition-colors hover:bg-brand-50 hover:text-ink"
       >
         {visible ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
       </button>
