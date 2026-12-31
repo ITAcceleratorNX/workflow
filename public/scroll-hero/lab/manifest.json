@@ -1,0 +1,43 @@
+{
+  "fps": 24,
+  "variants": [
+    {
+      "id": "video-1280-g1",
+      "kind": "video",
+      "src": "/scroll-hero/lab/video-1280-g1.mp4",
+      "bytes": 24027845
+    },
+    {
+      "id": "video-1280-g8",
+      "kind": "video",
+      "src": "/scroll-hero/lab/video-1280-g8.mp4",
+      "bytes": 15133150
+    },
+    {
+      "id": "video-1920-g8",
+      "kind": "video",
+      "src": "/scroll-hero/lab/video-1920-g8.mp4",
+      "bytes": 37621913
+    },
+    {
+      "id": "video-mobile-g8",
+      "kind": "video",
+      "src": "/scroll-hero/lab/video-mobile-g8.mp4",
+      "bytes": 10716274
+    },
+    {
+      "id": "frames-1280",
+      "kind": "frames",
+      "pattern": "/scroll-hero/lab/frames-1280/{index}.webp",
+      "count": 770,
+      "bytes": 12105712
+    },
+    {
+      "id": "frames-mobile",
+      "kind": "frames",
+      "pattern": "/scroll-hero/lab/frames-mobile/{index}.webp",
+      "count": 770,
+      "bytes": 10239638
+    }
+  ]
+}
