@@ -62,6 +62,7 @@ export async function listLeadEvents(leadIdInput) {
   return rows.map(toEvent)
 }
 
+/** Возвращает номер записи, а не текст: ответ операции остаётся в pm_idempotency и после удаления лида. */
 export async function addComment(author, input) {
   const leadId = requireId(input.lead_id, "лид")
   const body = readComment(input.body)
@@ -75,10 +76,22 @@ export async function addComment(author, input) {
     const [row] = await tx`
       INSERT INTO crm_lead_events (lead_id, kind, author_id, body)
       VALUES (${leadId}, 'comment', ${author.id}, ${body})
-      RETURNING *
+      RETURNING id
     `
-    return toEvent({ ...row, author: author.name })
+    return Number(row.id)
   })
+}
+
+export async function getLeadEvent(id) {
+  await ensureSchema()
+  const [row] = await db()`
+    SELECT e.*, u.name AS author
+    FROM crm_lead_events e
+    LEFT JOIN crm_users u ON u.id = e.author_id
+    WHERE e.id = ${id}
+  `
+  if (!row) throw new EstateError("Лид не найден", 404)
+  return toEvent(row)
 }
 
 /** Комментарии для выгрузки: номер лида -> записи по порядку. */

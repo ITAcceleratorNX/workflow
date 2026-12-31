@@ -137,7 +137,10 @@ async function people(admin, staff, names, lead, id) {
   await admin.users("POST", { action: "disable", id })
   record("Имя отключённого сотрудника остаётся в истории", (await admin.feed(lead.id)).some((event) => event.author === renamed))
 
+  const last = ["Последний звонок", crypto.randomUUID()]
+  await admin.comment(lead.id, ...last)
   record("Удаление заявки удаляет и историю", (await admin.remove(lead.id)).status === 200 && (await call(`crm/lead-events?lead_id=${lead.id}`, { cookie: admin.cookie })).status === 404)
+  record("Повтор отправки после удаления заявки не возвращает текст", (await admin.comment(lead.id, ...last)).status === 404)
 }
 
 try {

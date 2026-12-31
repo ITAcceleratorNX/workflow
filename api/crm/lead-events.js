@@ -6,7 +6,7 @@
  */
 
 import { estateBody, mutateEstate, prepareEstate, sendEstate } from "../_lib/estateHttp.js"
-import { addComment, listLeadEvents } from "../_lib/leadEvents.js"
+import { addComment, getLeadEvent, listLeadEvents } from "../_lib/leadEvents.js"
 
 export default async function handler(req, res) {
   const user = await prepareEstate(req, res, ["GET", "POST"])
@@ -18,5 +18,8 @@ export default async function handler(req, res) {
 
   const body = estateBody(req, res)
   if (!body) return
-  return sendEstate(res, () => mutateEstate(body, async () => ({ event: await addComment(user, body) })))
+  return sendEstate(res, async () => {
+    const { id } = await mutateEstate(body, async () => ({ id: await addComment(user, body) }))
+    return { event: await getLeadEvent(id) }
+  })
 }
