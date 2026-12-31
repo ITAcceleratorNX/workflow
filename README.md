@@ -179,8 +179,9 @@ Railway. Берите строку с пулером — функции Vercel �
 Откат модуля аренды без потери заявок:
 
 ```sql
-DROP TABLE IF EXISTS pm_contract_documents, pm_contract_units, pm_contracts, pm_leases, pm_tenants, pm_idempotency,
-  pm_operation_units, pm_operations, pm_units, pm_files, pm_blocks, pm_floors, pm_buildings;
+DROP TABLE IF EXISTS pm_contract_documents, pm_contract_units, pm_contracts, pm_leases, pm_tenant_contacts,
+  pm_tenants, pm_idempotency, pm_operation_units, pm_operations, pm_units, pm_files, pm_blocks, pm_floors,
+  pm_buildings;
 ```
 
 Таблица `crm_leads` при этом не меняется.

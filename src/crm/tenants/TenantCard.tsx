@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Pencil, Plus } from "lucide-react"
 import { Button } from "../../components/ui/button"
@@ -11,7 +11,7 @@ import type { ContractSummary } from "../contracts/types"
 import { ExpiredBadge } from "../estate/ExpiredBadge"
 import { areaText } from "../estate/area"
 import * as tenantsApi from "./api"
-import { phoneHref, phoneText } from "./phone"
+import { TenantContacts } from "./TenantContacts"
 import { TenantForm } from "./TenantForm"
 import type { Tenant, TenantDetails, TenantDraft, TenantOffice } from "./types"
 
@@ -24,6 +24,11 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
   const [addingContract, setAddingContract] = useState(false)
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const navigate = useNavigate()
+
+  const notify = useCallback((text: string, tone: ToastMessage["tone"]) => {
+    setToast({ id: Date.now(), text, tone })
+  }, [])
+  const refresh = () => setReload((current) => current + 1)
 
   useEffect(() => {
     let active = true
@@ -48,10 +53,10 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
     try {
       setTenant(await tenantsApi.updateTenant(source.id, source.revision, draft))
       setEditing(null)
-      setToast({ id: Date.now(), text: "Арендатор сохранён", tone: "success" })
+      notify("Арендатор сохранён", "success")
     } catch (cause) {
       if (cause instanceof CrmError && cause.status === 401) onSignOut()
-      if (cause instanceof CrmError && cause.status === 409) setReload((current) => current + 1)
+      if (cause instanceof CrmError && cause.status === 409) refresh()
       throw cause
     }
   }
@@ -78,14 +83,6 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
 
           <dl className="card-base grid gap-x-6 gap-y-4 p-4 sm:grid-cols-2 sm:p-6">
             <Detail label="БИН/ИИН">{tenant.bin}</Detail>
-            <Detail label="Контактное лицо">{tenant.contact_name}</Detail>
-            <Detail label="Телефон">
-              {tenant.phone && (
-                <a href={phoneHref(tenant.phone)} className="text-brand-700 hover:underline">
-                  {phoneText(tenant.phone)}
-                </a>
-              )}
-            </Detail>
             <Detail label="Email">
               {tenant.email && (
                 <a href={`mailto:${tenant.email}`} className="text-brand-700 hover:underline">
@@ -98,6 +95,13 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
             </Detail>
           </dl>
 
+          <TenantContacts
+            tenant={tenant}
+            onChange={setTenant}
+            onStale={refresh}
+            onNotify={notify}
+            onSignOut={onSignOut}
+          />
           <Offices offices={tenant.offices} />
           <Contracts
             contracts={tenant.contracts}

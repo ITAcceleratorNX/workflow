@@ -1,5 +1,5 @@
 import { request } from "../api"
-import type { Tenant, TenantDetails, TenantDraft } from "./types"
+import type { ContactDraft, Tenant, TenantDetails, TenantDraft } from "./types"
 
 const URL_TENANTS = "/api/crm/tenants"
 
@@ -18,3 +18,11 @@ export const createTenant = (draft: TenantDraft) => save("POST", draft)
 
 export const updateTenant = (id: number, revision: number, draft: TenantDraft) =>
   save("PATCH", { id, revision, ...draft })
+
+export const addContact = (tenantId: number, draft: ContactDraft) =>
+  save("POST", { action: "add_contact", tenant_id: tenantId, ...draft })
+
+export const updateContact = (id: number, revision: number, draft: ContactDraft) =>
+  save("POST", { action: "update_contact", id, revision, ...draft })
+
+export const deleteContact = (id: number) => save("POST", { action: "delete_contact", id })

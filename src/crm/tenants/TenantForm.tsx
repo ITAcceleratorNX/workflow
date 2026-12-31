@@ -4,7 +4,8 @@ import { Button } from "../../components/ui/button"
 import { CrmError } from "../api"
 import { Field, TextArea, TextInput } from "../components/fields"
 import { Sheet } from "../components/Sheet"
-import type { Tenant, TenantDraft } from "./types"
+import { ContactFields } from "./ContactForm"
+import type { ContactDraft, Tenant, TenantDraft } from "./types"
 
 interface TenantFormProps {
   /** Без арендатора форма создаёт нового. */
@@ -16,23 +17,25 @@ interface TenantFormProps {
 const draftFrom = (tenant?: Tenant): TenantDraft => ({
   name: tenant?.name ?? "",
   bin: tenant?.bin ?? "",
-  contact_name: tenant?.contact_name ?? "",
-  phone: tenant?.phone ?? "",
   email: tenant?.email ?? "",
   comment: tenant?.comment ?? "",
 })
+
+const NO_CONTACT: ContactDraft = { name: "", position: "", phone: "" }
+const isFilled = (contact: ContactDraft) => Object.values(contact).some((value) => value.trim())
 
 /** Создание и правка арендатора. */
 export function TenantForm({ tenant, onSubmit, onClose }: TenantFormProps) {
   const [initial] = useState(() => draftFrom(tenant))
   const [draft, setDraft] = useState(initial)
+  const [contact, setContact] = useState(NO_CONTACT)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
-  const dirty = JSON.stringify(draft) !== JSON.stringify(initial)
+  const dirty = JSON.stringify(draft) !== JSON.stringify(initial) || isFilled(contact)
   const title = tenant ? "Изменить арендатора" : "Новый арендатор"
 
-  const set = (key: keyof TenantDraft) => (value: string) => setDraft((current) => ({ ...current, [key]: value }))
+  const set = (key: Exclude<keyof TenantDraft, "contact">) => (value: string) => setDraft((current) => ({ ...current, [key]: value }))
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -42,7 +45,7 @@ export function TenantForm({ tenant, onSubmit, onClose }: TenantFormProps) {
     setSaving(true)
     setError("")
     try {
-      await onSubmit(draft)
+      await onSubmit(isFilled(contact) ? { ...draft, contact } : draft)
     } catch (cause) {
       setError(cause instanceof CrmError ? cause.message : "Не удалось сохранить. Проверьте соединение и попробуйте снова")
       setSaving(false)
@@ -61,12 +64,6 @@ export function TenantForm({ tenant, onSubmit, onClose }: TenantFormProps) {
           <Field label="БИН/ИИН">
             <TextInput value={draft.bin} onChange={set("bin")} placeholder="12 цифр" />
           </Field>
-          <Field label="Контактное лицо">
-            <TextInput value={draft.contact_name} onChange={set("contact_name")} />
-          </Field>
-          <Field label="Телефон">
-            <TextInput type="tel" value={draft.phone} onChange={set("phone")} placeholder="+7 701 000-00-00" />
-          </Field>
           <Field label="Email">
             <TextInput type="email" value={draft.email} onChange={set("email")} />
           </Field>
@@ -74,6 +71,16 @@ export function TenantForm({ tenant, onSubmit, onClose }: TenantFormProps) {
             <TextArea value={draft.comment} onChange={set("comment")} />
           </Field>
         </div>
+
+        {/* У существующего арендатора контактные лица правят прямо в карточке */}
+        {!tenant && (
+          <fieldset className="mt-5 border-t border-brand-100 pt-4">
+            <legend className="sr-only">Контактное лицо</legend>
+            <p className="text-[15px] font-bold text-brand-900">Контактное лицо</p>
+            <p className="mb-3 text-[13px] text-ink-muted">Можно заполнить позже. Остальных добавите в карточке.</p>
+            <ContactFields value={contact} onChange={setContact} />
+          </fieldset>
+        )}
 
         {error && (
           <p role="alert" className="mt-3 text-[13px] font-medium text-rose-700">

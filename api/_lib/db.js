@@ -293,8 +293,6 @@ const SCHEMA_SQL = `
   );
 
   ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS bin text;
-  ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS contact_name text;
-  ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS phone text;
   ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS email text;
   ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS comment text;
   ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
@@ -302,6 +300,39 @@ const SCHEMA_SQL = `
   CREATE UNIQUE INDEX IF NOT EXISTS pm_tenants_bin_uidx
     ON pm_tenants (bin)
     WHERE bin IS NOT NULL AND archived_at IS NULL;
+
+  -- Контактные лица арендатора. Первое по времени показывается в списке.
+  -- phone пуст только у контактов, перенесённых из карточки без телефона.
+  CREATE TABLE IF NOT EXISTS pm_tenant_contacts (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id      bigint      NOT NULL REFERENCES pm_tenants (id),
+    name           text        NOT NULL,
+    position       text,
+    phone          text,
+    revision       integer     NOT NULL DEFAULT 1,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    updated_at     timestamptz NOT NULL DEFAULT now()
+  );
+
+  CREATE INDEX IF NOT EXISTS pm_tenant_contacts_tenant_idx ON pm_tenant_contacts (tenant_id);
+
+  -- Раньше контакт был один и лежал в самом арендаторе. Колонки убираются
+  -- вместе с переносом, поэтому второй раз он не сработает.
+  DO $$
+  BEGIN
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = current_schema() AND table_name = 'pm_tenants' AND column_name = 'contact_name'
+    ) THEN
+      INSERT INTO pm_tenant_contacts (tenant_id, name, phone)
+      SELECT id, COALESCE(contact_name, name), phone
+      FROM pm_tenants
+      WHERE contact_name IS NOT NULL OR phone IS NOT NULL
+      ORDER BY id;
+
+      ALTER TABLE pm_tenants DROP COLUMN contact_name, DROP COLUMN phone;
+    END IF;
+  END $$;
 
   CREATE TABLE IF NOT EXISTS pm_leases (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

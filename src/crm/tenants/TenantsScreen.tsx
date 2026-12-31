@@ -7,7 +7,7 @@ import { CrmError } from "../api"
 import { INPUT_BASE, INPUT_HEIGHT, borderFor } from "../components/fieldStyles"
 import * as tenantsApi from "./api"
 import { phoneText } from "./phone"
-import { matchesTenant } from "./search"
+import { listedContact, matchesTenant } from "./search"
 import { TenantForm } from "./TenantForm"
 import type { Tenant, TenantDraft } from "./types"
 
@@ -143,24 +143,28 @@ export function TenantsScreen({ onSignOut }: { onSignOut: () => void }) {
                 <span>Email</span>
               </div>
               <ul className="divide-y divide-brand-50">
-                {found.map((tenant) => (
-                  <li key={tenant.id}>
-                    <Link
-                      to={`/crm/tenants/${tenant.id}`}
-                      className={cn(
-                        "grid grid-cols-1 gap-1 px-4 py-3 text-[14px] text-ink-muted transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50 focus-visible:outline-none md:items-center",
-                        COLUMNS
-                      )}
-                    >
-                      <span className="break-words font-semibold text-brand-900">{tenant.name}</span>
-                      {/* Пустая ячейка держит колонку на компьютере, на телефоне строки не нужно */}
-                      <Cell>{tenant.bin}</Cell>
-                      <Cell>{tenant.contact_name}</Cell>
-                      <Cell>{tenant.phone && phoneText(tenant.phone)}</Cell>
-                      <Cell>{tenant.email}</Cell>
-                    </Link>
-                  </li>
-                ))}
+                {found.map((tenant) => {
+                  const contact = listedContact(tenant, query)
+                  const others = tenant.contacts.length - 1
+                  return (
+                    <li key={tenant.id}>
+                      <Link
+                        to={`/crm/tenants/${tenant.id}`}
+                        className={cn(
+                          "grid grid-cols-1 gap-1 px-4 py-3 text-[14px] text-ink-muted transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50 focus-visible:outline-none md:items-center",
+                          COLUMNS
+                        )}
+                      >
+                        <span className="break-words font-semibold text-brand-900">{tenant.name}</span>
+                        {/* Пустая ячейка держит колонку на компьютере, на телефоне строки не нужно */}
+                        <Cell>{tenant.bin}</Cell>
+                        <Cell>{contact && (others > 0 ? `${contact.name} и ещё ${others}` : contact.name)}</Cell>
+                        <Cell>{contact?.phone && phoneText(contact.phone)}</Cell>
+                        <Cell>{tenant.email}</Cell>
+                      </Link>
+                    </li>
+                  )
+                })}
               </ul>
             </div>
           )}
@@ -172,6 +176,6 @@ export function TenantsScreen({ onSignOut }: { onSignOut: () => void }) {
   )
 }
 
-function Cell({ children }: { children: string | null }) {
+function Cell({ children }: { children?: string | null }) {
   return <span className={cn("break-words", !children && "hidden md:block")}>{children}</span>
 }

@@ -1,13 +1,22 @@
 import type { ContractSummary } from "../contracts/types"
 
+export interface TenantContact {
+  id: number
+  name: string
+  position: string | null
+  /** Пуст только у контактов, перенесённых из старой карточки без телефона. */
+  phone: string | null
+  revision: number
+}
+
 export interface Tenant {
   id: number
   name: string
   bin: string | null
-  contact_name: string | null
-  phone: string | null
   email: string | null
   comment: string | null
+  /** В порядке добавления. */
+  contacts: TenantContact[]
   /** Растёт при каждой правке: сервер не даст сохранить форму поверх чужих изменений. */
   revision: number
   created_at: string
@@ -32,12 +41,18 @@ export interface TenantDetails extends Tenant {
   contracts: ContractSummary[]
 }
 
+export interface ContactDraft {
+  name: string
+  position: string
+  phone: string
+}
+
 /** Поля формы. Пустая строка означает «не указано». */
 export interface TenantDraft {
   name: string
   bin: string
-  contact_name: string
-  phone: string
   email: string
   comment: string
+  /** Первое контактное лицо, только при создании. Остальные добавляют в карточке. */
+  contact?: ContactDraft
 }
