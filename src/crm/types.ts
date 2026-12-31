@@ -8,6 +8,7 @@ import type {
   BUILDING_CLASSES,
   BUILDINGS,
   CLIENT_NEEDS,
+  LEAD_EVENT_FIELDS,
   LEAD_OUTCOMES,
   LEAD_QUALITIES,
   LEAD_STATUSES,
@@ -119,6 +120,31 @@ export type LeadDraft = Omit<
   | "utm_term"
   | "archived_at"
 >
+
+type ChangeKind = keyof typeof LEAD_EVENT_FIELDS
+
+/** Правка заявки: значения полей события до и после. */
+type ChangeEvent = {
+  [Kind in ChangeKind]: {
+    kind: Kind
+    data: Record<"before" | "after", Pick<Lead, (typeof LEAD_EVENT_FIELDS)[Kind][number]>>
+  }
+}[ChangeKind]
+
+/** Запись ленты лида в том виде, в каком её отдаёт /api/crm/lead-events. */
+export type LeadEvent = {
+  id: number
+  /** null у заявок с сайта и у записей, сделанных до личных логинов. */
+  author: string | null
+  body: string | null
+  created_at: string
+} & (
+  | ChangeEvent
+  | { kind: "created"; data: Pick<Lead, "source" | "source_label" | "form_comment"> }
+  | { kind: "comment" }
+  | { kind: "archived" }
+  | { kind: "restored" }
+)
 
 /** Состояние панели фильтров главного экрана (раздел 4 ТЗ). */
 export interface LeadFilters {

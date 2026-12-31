@@ -1,7 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type PointerEvent as ReactPointerEvent } from "react"
 import {
   BOARD_COLUMNS,
-  LEAD_FIELD_BY_NAME,
   SOURCE_LABELS,
   isLeadOverdue,
   requiredFieldsFor,
@@ -185,17 +184,19 @@ export function BoardScreen({ onSignOut }: { onSignOut: () => void }) {
     setSearch("")
   }
 
-  async function handleSave(draft: LeadDraft) {
+  /* Карточку открыл перенос в колонку: новый статус в ней уже стоит, но ещё не сохранён */
+  const openedByMove = Boolean(
+    openLead && rows.some((row) => row.id === openLead.id && row.status !== openLead.status)
+  )
+
+  async function handleSave(draft: LeadDraft, comment: string) {
     if (openLead) {
       const changes = changedFields(openLead, draft)
-      /* Карточку мог открыть перенос в колонку: новый статус в ней уже стоит, но ещё не сохранён */
-      const row = rows.find((lead) => lead.id === openLead.id)
-      if (row && row.status !== openLead.status) changes.status = draft.status
-      if (Object.keys(changes).length === 0) return setOpenLead(null)
-      await api.saveLead(openLead.id, changes)
+      if (openedByMove) changes.status = draft.status
+      if (Object.keys(changes).length > 0) await api.saveLead(openLead.id, changes)
       notify("Лид сохранён", "success")
     } else {
-      await api.createLead(draft)
+      await api.createLead({ ...draft, comment })
       notify("Лид создан", "success")
     }
     setOpenLead(null)
@@ -253,10 +254,8 @@ export function BoardScreen({ onSignOut }: { onSignOut: () => void }) {
   async function moveLead(lead: Lead, status: LeadStatus) {
     if (lead.status === status) return
 
-    const missing = missingForStatus(lead, status)
-    if (missing.length > 0) {
-      const labels = missing.map((name) => LEAD_FIELD_BY_NAME.get(name)?.label ?? name)
-      notify(`Для статуса «${status}» заполните: ${labels.join(", ")}`, "error")
+    /* Каких данных не хватает, карточка покажет сама: уведомление закрыло бы в ней «Сохранить» */
+    if (missingForStatus(lead, status).length > 0) {
       setOpenLead({ ...lead, status })
       return
     }
@@ -552,6 +551,7 @@ export function BoardScreen({ onSignOut }: { onSignOut: () => void }) {
         <LeadModal
           lead={openLead ?? null}
           managers={managers.active}
+          showMissing={openedByMove}
           onClose={() => setOpenLead(null)}
           onSave={handleSave}
           onDelete={setPendingDelete}

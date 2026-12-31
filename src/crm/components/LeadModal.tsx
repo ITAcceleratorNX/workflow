@@ -4,6 +4,7 @@ import {
   BUILDINGS,
   BUILDING_CLASSES,
   CLIENT_NEEDS,
+  LEAD_FIELD_BY_NAME,
   LEAD_OUTCOMES,
   LEAD_QUALITIES,
   LEAD_STATUSES,
@@ -25,9 +26,11 @@ import {
 import { Button } from "../../components/ui/button"
 import { cn } from "../../lib/utils"
 import { ChipsInput, Field, FieldBlock, NumberInput, SelectInput, TextArea, TextInput } from "./fields"
+import { COMMENT_PLACEHOLDER, LeadHistory } from "./LeadHistory"
 import { ProcessingBadge, QualityBadge, StatusBadge } from "./Badges"
 import { dash, formatDateTime, formatPhone, telHref } from "../format"
 import { draftFrom, emptyDraft } from "../leadDraft"
+import { useLeadFeed } from "../useLeadFeed"
 import type { Lead, LeadDraft } from "../types"
 
 interface Section {
@@ -45,48 +48,68 @@ const SECTION_OF_FIELD: Record<string, string> = {
   reject_reason: "outcome",
 }
 
+/** С этой ширины история стоит отдельной колонкой, а не разделом (в разметке это xl). */
+const isHistoryPinned = (section: string) =>
+  section === "history" && window.matchMedia("(min-width: 1280px)").matches
+
 interface LeadModalProps {
   lead: Lead | null
   /** Сотрудники, которых можно назначить ответственными. */
   managers: readonly string[]
+  /** Карточку открыл перенос на доске, для которого не хватает данных: сразу показать, каких. */
+  showMissing?: boolean
   onClose: () => void
-  onSave: (draft: LeadDraft) => Promise<void>
+  /** comment - первый комментарий нового лида. У существующего комментарии уходят отдельно. */
+  onSave: (draft: LeadDraft, comment: string) => Promise<void>
   /** Запрос на удаление. Подтверждение и сам запрос — на стороне экрана лидов. */
   onDelete: (lead: Lead) => void
   onArchive?: (lead: Lead) => void
   onRestore?: (lead: Lead) => void
 }
 
-export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive, onRestore }: LeadModalProps) {
+export function LeadModal({
+  lead,
+  managers,
+  showMissing = false,
+  onClose,
+  onSave,
+  onDelete,
+  onArchive,
+  onRestore,
+}: LeadModalProps) {
   const initial = useMemo(() => (lead ? draftFrom(lead) : emptyDraft()), [lead])
   const [draft, setDraft] = useState<LeadDraft>(initial)
   /* Прежний ответственный мог уволиться: его имя остаётся в заявке, пока не назначат другого */
   const managerOptions =
     initial.manager && !managers.includes(initial.manager) ? [initial.manager, ...managers] : managers
-  const [showErrors, setShowErrors] = useState(false)
+  const feed = useLeadFeed(lead?.id ?? null)
+  const [showErrors, setShowErrors] = useState(showMissing)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
   const [activeSection, setActiveSection] = useState("request")
   /* На телефоне данные заявки сначала показываются сводкой: до «Обработки»
-     иначе две прокрутки, а правят эти поля редко. */
-  const [editingRequest, setEditingRequest] = useState(false)
+     иначе две прокрутки, а правят эти поля редко. Новую заявку заполняют сразу. */
+  const [editingRequest, setEditingRequest] = useState(!lead)
   const bodyRef = useRef<HTMLDivElement>(null)
 
-  useEffect(() => {
-    setDraft(initial)
-    setShowErrors(false)
-    setError("")
-    setEditingRequest(false)
-    setActiveSection("request")
-  }, [initial])
+  const hasComment = feed.comment.trim() !== ""
+  const changed = useMemo(() => JSON.stringify(draft) !== JSON.stringify(initial), [draft, initial])
+  const unsaved = [
+    changed && "Есть несохранённые изменения",
+    hasComment && (lead ? "Комментарий не отправлен" : "Комментарий не сохранён"),
+  ]
+    .filter(Boolean)
+    .join(". ")
 
-  const dirty = useMemo(() => JSON.stringify(draft) !== JSON.stringify(initial), [draft, initial])
+  /** Если в карточке что-то не сохранено, спрашивает, можно ли её закрыть. */
+  const confirmLeave = useCallback(
+    () => !unsaved || window.confirm(`${unsaved}. Закрыть карточку?`),
+    [unsaved]
+  )
 
-  /** Закрытие с несохранёнными правками спрашивает подтверждение. */
   const requestClose = useCallback(() => {
-    if (dirty && !window.confirm("Изменения не сохранены. Закрыть карточку?")) return
-    onClose()
-  }, [dirty, onClose])
+    if (confirmLeave()) onClose()
+  }, [confirmLeave, onClose])
 
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
@@ -126,6 +149,7 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
 
   const sections: Section[] = [
     { id: "request", title: "Заявка" },
+    { id: "history", title: lead ? "История" : "Комментарий" },
     { id: "processing", title: "Обработка" },
     { id: "needs", title: "Потребность" },
     { id: "next", title: "Следующее действие" },
@@ -142,7 +166,7 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
   const scrollTo = (id: string) => {
     const body = bodyRef.current
     const element = body?.querySelector(`#section-${id}`)
-    if (!body || !element) return
+    if (!body || !element || isHistoryPinned(id)) return
 
     setActiveSection(id)
     const top = element.getBoundingClientRect().top - body.getBoundingClientRect().top + body.scrollTop - 8
@@ -159,6 +183,7 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
     let current = sections[0].id
 
     for (const section of sections) {
+      if (lead && isHistoryPinned(section.id)) continue
       const element = body.querySelector(`#section-${section.id}`)
       if (element && element.getBoundingClientRect().top <= line) current = section.id
     }
@@ -166,20 +191,42 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
     setActiveSection(current)
   }
 
+  const scrollToMissing = () => {
+    const section = SECTION_OF_FIELD[[...missing][0]]
+    if (section) scrollTo(section)
+  }
+
+  const opened = useRef(false)
+  useEffect(() => {
+    if (opened.current) return
+    opened.current = true
+    if (showMissing) scrollToMissing()
+  })
+
+  const missingText =
+    showErrors && missing.size > 0
+      ? `Заполните обязательные поля: ${[...missing].map((name) => LEAD_FIELD_BY_NAME.get(name)?.label ?? name).join(", ")}`
+      : ""
+  const problem = missingText || error
+
   async function handleSave() {
     setShowErrors(true)
     setError("")
 
     if (missing.size > 0) {
-      setError("Заполните обязательные поля, отмеченные красным")
-      const section = SECTION_OF_FIELD[[...missing][0]]
-      if (section) scrollTo(section)
+      scrollToMissing()
       return
     }
 
     setSaving(true)
     try {
-      await onSave(draft)
+      /* Набранный комментарий уходит вместе с карточкой: после сохранения она закроется */
+      if (lead && !(await feed.send())) {
+        setError("Карточка не сохранена: не отправился комментарий")
+        scrollTo("history")
+        return
+      }
+      await onSave(draft, feed.comment)
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Не удалось сохранить лид")
     } finally {
@@ -194,7 +241,10 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
         aria-modal="true"
         aria-label={lead ? `Лид: ${lead.name}` : "Новый лид"}
         onClick={(event) => event.stopPropagation()}
-        className="flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-float sm:max-h-[92vh] sm:rounded-3xl"
+        className={cn(
+          "flex max-h-[95vh] w-full max-w-5xl flex-col overflow-hidden rounded-t-3xl bg-white shadow-float sm:max-h-[92vh] sm:rounded-3xl",
+          lead && "xl:max-w-7xl"
+        )}
       >
         <ModalHeader lead={lead} draft={draft} onClose={requestClose} />
 
@@ -214,6 +264,7 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
                 onClick={() => scrollTo(section.id)}
                 className={cn(
                   "whitespace-nowrap rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors",
+                  lead && section.id === "history" && "xl:hidden",
                   active
                     ? "border-orange-500 bg-orange-50 text-orange-700"
                     : "border-brand-200 bg-white text-ink-muted hover:border-brand-400 hover:text-brand-800"
@@ -225,11 +276,14 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
           })}
         </nav>
 
+        {/* min-h-0 обязателен: без него флекс не даёт середине сжаться и плющит шапку с подвалом.
+            Колонка истории на широком экране отсчитывается от этой обёртки, поэтому поля
+            прокручиваются отдельно от неё, а на узком она остаётся обычным разделом. */}
+        <div className="relative flex min-h-0 flex-1 flex-col">
         <div
           ref={bodyRef}
           onScroll={trackActiveSection}
-          /* min-h-0 обязателен: без него флекс не даёт середине сжаться и плющит шапку с подвалом */
-          className="min-h-0 flex-1 space-y-4 overflow-y-auto bg-brand-50/40 p-4 sm:p-6"
+          className={cn("min-h-0 flex-1 space-y-4 overflow-y-auto bg-brand-50/40 p-4 sm:p-6", lead && "xl:mr-96")}
         >
           {/* 6.1. Данные заявки */}
           <Block
@@ -298,6 +352,20 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
 
             {lead && <RequestMeta lead={lead} />}
           </Block>
+
+          {lead ? (
+            <LeadHistory feed={feed} disabled={saving} />
+          ) : (
+            <Block id="history" title="Комментарий" note="Станет первой записью в истории лида">
+              <TextArea
+                label="Комментарий"
+                value={feed.comment}
+                onChange={feed.setComment}
+                rows={3}
+                placeholder={COMMENT_PLACEHOLDER}
+              />
+            </Block>
+          )}
 
           {/* 6.2. Обработка лида */}
           <Block id="processing" title="Обработка лида">
@@ -537,24 +605,25 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
             </Block>
           )}
         </div>
+        </div>
 
         <div className="flex shrink-0 flex-col gap-3 border-t border-brand-100 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-6">
           <p
-            role={error ? "alert" : undefined}
-            className={cn("text-[13px]", error ? "font-medium text-rose-600" : "text-ink-soft")}
+            role={problem ? "alert" : undefined}
+            className={cn("text-[13px]", problem ? "font-medium text-rose-600" : "text-ink-soft")}
           >
-            {error || (dirty ? "Есть несохранённые изменения" : "Все изменения сохранены")}
+            {problem || unsaved || "Все изменения сохранены"}
           </p>
           <div className="flex gap-2">
             {/* Удаление стоит отдельно от «Сохранить»: соседние кнопки легко перепутать */}
             {lead && onRestore && lead.archived_at && (
-              <Button variant="outline" onClick={() => onRestore(lead)} disabled={saving} className="shrink-0 px-4">
+              <Button variant="outline" onClick={() => confirmLeave() && onRestore(lead)} disabled={saving} className="shrink-0 px-4">
                 <RotateCcw className="h-4 w-4" />
                 <span className="hidden sm:inline">Восстановить</span>
               </Button>
             )}
             {lead && onArchive && !lead.archived_at && (
-              <Button variant="outline" onClick={() => onArchive(lead)} disabled={saving} className="shrink-0 px-4">
+              <Button variant="outline" onClick={() => confirmLeave() && onArchive(lead)} disabled={saving} className="shrink-0 px-4">
                 <Archive className="h-4 w-4" />
                 <span className="hidden sm:inline">В архив</span>
               </Button>
@@ -571,10 +640,10 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
                 <span className="hidden sm:inline">Удалить</span>
               </Button>
             )}
-            <Button variant="outline" onClick={requestClose} disabled={saving} className="flex-1 sm:flex-none">
+            <Button variant="outline" onClick={requestClose} disabled={saving} className="flex-1 px-3 sm:flex-none sm:px-6">
               Закрыть
             </Button>
-            <Button onClick={handleSave} disabled={saving} className="flex-1 sm:flex-none">
+            <Button onClick={handleSave} disabled={saving || feed.sending} className="flex-1 px-3 sm:flex-none sm:px-6">
               {saving && <Loader2 className="h-4 w-4 animate-spin" />}
               {saving ? "Сохраняем" : "Сохранить"}
             </Button>

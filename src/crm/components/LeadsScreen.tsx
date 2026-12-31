@@ -146,14 +146,13 @@ export function LeadsScreen({
     }
   }
 
-  async function handleSave(draft: LeadDraft) {
+  async function handleSave(draft: LeadDraft, comment: string) {
     if (openLead) {
       const changes = changedFields(openLead, draft)
-      if (Object.keys(changes).length === 0) return setOpenLead(null)
-      await api.saveLead(openLead.id, changes)
+      if (Object.keys(changes).length > 0) await api.saveLead(openLead.id, changes)
       notify("Лид сохранён", "success")
     } else {
-      await api.createLead(draft)
+      await api.createLead({ ...draft, comment })
       notify("Лид создан", "success")
     }
     setOpenLead(null)

@@ -90,6 +90,8 @@ export function NumberInput({ value, onChange, placeholder, invalid, suffix, ste
 }
 
 interface TextAreaProps {
+  /** Название для программ чтения с экрана, если поле стоит без Field. */
+  label?: string
   value: string
   onChange: (value: string) => void
   rows?: number
@@ -98,9 +100,10 @@ interface TextAreaProps {
   readOnly?: boolean
 }
 
-export function TextArea({ value, onChange, rows = 3, placeholder, invalid, readOnly }: TextAreaProps) {
+export function TextArea({ label, value, onChange, rows = 3, placeholder, invalid, readOnly }: TextAreaProps) {
   return (
     <textarea
+      aria-label={label}
       rows={rows}
       value={value}
       readOnly={readOnly}

@@ -1,6 +1,6 @@
 /** Обращения к серверным функциям CRM. Ошибки приходят понятным текстом. */
 
-import type { Lead, LeadDraft, LeadsPage } from "./types"
+import type { Lead, LeadDraft, LeadEvent, LeadsPage } from "./types"
 
 class CrmError extends Error {
   /** 401 означает «сессия кончилась» — экран возвращает к форме входа. */
@@ -72,7 +72,8 @@ export const logout = () => request<{ ok: true }>("/api/crm/session", { method: 
 export const fetchLeads = (params: URLSearchParams) =>
   request<LeadsPage>(`/api/crm/leads?${params.toString()}`)
 
-export const createLead = (draft: Partial<LeadDraft>) =>
+/** comment - первый комментарий, он сразу попадает в историю. */
+export const createLead = (draft: Partial<LeadDraft> & { comment?: string }) =>
   request<{ lead: Lead }>("/api/crm/leads", { method: "POST", body: JSON.stringify(draft) }).then(
     (data) => data.lead
   )
@@ -91,6 +92,17 @@ export const archiveLead = (id: number, archived: boolean) =>
 
 export const deleteLead = (id: number) =>
   request<{ ok: true }>(`/api/crm/leads?id=${id}`, { method: "DELETE" })
+
+const URL_EVENTS = "/api/crm/lead-events"
+
+export const fetchLeadEvents = (leadId: number) =>
+  request<{ events: LeadEvent[] }>(`${URL_EVENTS}?lead_id=${leadId}`).then((data) => data.events)
+
+export const addLeadComment = (leadId: number, body: string, key: string) =>
+  request<{ event: LeadEvent }>(URL_EVENTS, {
+    method: "POST",
+    body: JSON.stringify({ lead_id: leadId, body, idempotency_key: key }),
+  }).then((data) => data.event)
 
 /**
  * Выгрузка CSV. Файл забираем через fetch, а не переходом по ссылке:
