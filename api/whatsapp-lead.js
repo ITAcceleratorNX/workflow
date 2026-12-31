@@ -4,6 +4,7 @@
  */
 
 import { createSiteLead } from "./_lib/leads.js"
+import { clientIp } from "./_lib/http.js"
 import { isDatabaseConfigured } from "./_lib/db.js"
 import { AD_PARAMS } from "../shared/crm.js"
 
@@ -116,10 +117,7 @@ export default async function handler(req, res) {
   const body = typeof req.body === "string" ? safeParse(req.body) : req.body
   if (!body) return res.status(400).json({ error: "Некорректный запрос" })
 
-  const ip =
-    (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
-    req.socket?.remoteAddress ||
-    "unknown"
+  const ip = clientIp(req)
 
   if (isRateLimited(ip)) {
     return res.status(429).json({ error: "Слишком много заявок подряд. Попробуйте через минуту" })

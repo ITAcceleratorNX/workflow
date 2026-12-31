@@ -18,10 +18,24 @@ export function methodNotAllowed(res, allowed) {
   return json(res, 405, { error: "Метод не поддерживается" })
 }
 
-export const clientIp = (req) =>
-  (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
-  req.socket?.remoteAddress ||
-  "unknown"
+/**
+ * Адрес клиента за доверенным обратным прокси.
+ *
+ * nginx на боевом сервере дописывает настоящий адрес в КОНЕЦ X-Forwarded-For
+ * ($proxy_add_x_forwarded_for), поэтому берём значение с конца, а не с начала:
+ * первое значение клиент может подставить сам и так обойти ограничение частоты.
+ * Число доверенных прокси задаётся TRUSTED_PROXY_HOPS (по умолчанию 1 - nginx).
+ */
+export function clientIp(req) {
+  const forwarded = String(req.headers["x-forwarded-for"] || "")
+    .split(",")
+    .map((part) => part.trim())
+    .filter(Boolean)
+
+  const hops = Math.max(1, Math.trunc(Number(process.env.TRUSTED_PROXY_HOPS)) || 1)
+
+  return forwarded[forwarded.length - hops] || req.socket?.remoteAddress || "unknown"
+}
 
 /**
  * Ограничение частоты по ключу. В serverless счётчик живёт в пределах тёплого
