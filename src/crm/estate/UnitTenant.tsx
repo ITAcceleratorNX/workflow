@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import { Link, useNavigate } from "react-router-dom"
 import { Plus, UserPlus } from "lucide-react"
 import { Button } from "../../components/ui/button"
@@ -10,6 +10,8 @@ import type { EstateUnit, UnitLease } from "./types"
 interface UnitTenantProps {
   unit: EstateUnit
   busy: boolean
+  /** Прокрутить страницу, если блок оказался ниже края экрана. */
+  reveal: boolean
   /** Открывает выбор арендатора. */
   onChoose: () => void
   onRelease: (leaseId: number) => void
@@ -17,9 +19,20 @@ interface UnitTenantProps {
 }
 
 /** Блок «Арендатор»: кто занимает офис и что с договором. */
-export function UnitTenant({ unit, busy, onChoose, onRelease, onSignOut }: UnitTenantProps) {
+export function UnitTenant({ unit, busy, reveal, onChoose, onRelease, onSignOut }: UnitTenantProps) {
+  const sectionRef = useRef<HTMLElement>(null)
+
+  /* nearest: если блок уже виден, страница не сдвинется */
+  useEffect(() => {
+    if (reveal) sectionRef.current?.scrollIntoView({ block: "nearest" })
+  }, [reveal])
+
   return (
-    <section aria-label="Арендатор" className="mt-4 rounded-2xl border border-brand-100 p-4">
+    <section
+      ref={sectionRef}
+      aria-label="Арендатор"
+      className="mt-4 scroll-mb-4 rounded-2xl border border-brand-100 p-4"
+    >
       <h3 className="text-[12px] font-semibold uppercase tracking-wide text-ink-muted">Арендатор</h3>
       {unit.lease ? (
         <Occupied

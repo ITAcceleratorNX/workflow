@@ -672,6 +672,7 @@ function OfficePanel({
         <UnitTenant
           unit={unit}
           busy={busy}
+          reveal={!overlay}
           onChoose={() => onPanel("assign")}
           onRelease={onRelease}
           onSignOut={onSignOut}
