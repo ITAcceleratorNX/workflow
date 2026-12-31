@@ -82,7 +82,6 @@ export interface Lead {
   next_action: NextAction | null
   next_action_date: string | null
   next_action_time: string | null
-  manager_comment: string | null
 
   /* 9. Просмотр объекта */
   viewing_property: Building | null

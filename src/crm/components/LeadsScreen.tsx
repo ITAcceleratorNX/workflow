@@ -13,6 +13,7 @@ import { SalesTabs } from "./SalesTabs"
 import { Toast, type ToastMessage } from "./Toast"
 import { EMPTY_FILTERS, activeFilters, toSearchParams } from "../filters"
 import * as api from "../api"
+import { changedFields } from "../leadDraft"
 import type { Lead, LeadDraft, LeadFilters, LeadStats, Managers, SortColumn, SortState } from "../types"
 
 /** Поиск не должен дёргать сервер на каждую букву. */
@@ -147,7 +148,9 @@ export function LeadsScreen({
 
   async function handleSave(draft: LeadDraft) {
     if (openLead) {
-      await api.saveLead(openLead.id, draft)
+      const changes = changedFields(openLead, draft)
+      if (Object.keys(changes).length === 0) return setOpenLead(null)
+      await api.saveLead(openLead.id, changes)
       notify("Лид сохранён", "success")
     } else {
       await api.createLead(draft)

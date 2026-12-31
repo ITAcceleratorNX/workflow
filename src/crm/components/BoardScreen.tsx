@@ -19,6 +19,7 @@ import { ConfirmDialog } from "./ConfirmDialog"
 import { EMPTY_FILTERS, activeFilters, toSearchParams } from "../filters"
 import { formatAreaRange, formatDate, formatPhone } from "../format"
 import * as api from "../api"
+import { changedFields } from "../leadDraft"
 import type { Lead, LeadDraft, LeadFilters, LeadStats, LeadStatus, Managers } from "../types"
 
 const SETTLE_MS = 280
@@ -186,7 +187,12 @@ export function BoardScreen({ onSignOut }: { onSignOut: () => void }) {
 
   async function handleSave(draft: LeadDraft) {
     if (openLead) {
-      await api.saveLead(openLead.id, draft)
+      const changes = changedFields(openLead, draft)
+      /* Карточку мог открыть перенос в колонку: новый статус в ней уже стоит, но ещё не сохранён */
+      const row = rows.find((lead) => lead.id === openLead.id)
+      if (row && row.status !== openLead.status) changes.status = draft.status
+      if (Object.keys(changes).length === 0) return setOpenLead(null)
+      await api.saveLead(openLead.id, changes)
       notify("Лид сохранён", "success")
     } else {
       await api.createLead(draft)

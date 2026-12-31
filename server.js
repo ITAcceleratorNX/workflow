@@ -11,6 +11,7 @@ import crmSession from "./api/crm/session.js"
 import crmPassword from "./api/crm/password.js"
 import crmUsers from "./api/crm/users.js"
 import crmLeads from "./api/crm/leads.js"
+import crmLeadEvents from "./api/crm/lead-events.js"
 import crmExport from "./api/crm/export.js"
 import crmBuildings from "./api/crm/buildings.js"
 import crmFloors from "./api/crm/floors.js"
@@ -39,6 +40,7 @@ app.all("/api/crm/session", wrap(crmSession))
 app.all("/api/crm/password", wrap(crmPassword))
 app.all("/api/crm/users", wrap(crmUsers))
 app.all("/api/crm/leads", wrap(crmLeads))
+app.all("/api/crm/lead-events", wrap(crmLeadEvents))
 app.all("/api/crm/export", wrap(crmExport))
 app.all("/api/crm/buildings", wrap(crmBuildings))
 app.all("/api/crm/floors", wrap(crmFloors))

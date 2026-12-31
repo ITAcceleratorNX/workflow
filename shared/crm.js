@@ -251,7 +251,6 @@ export const LEAD_FIELDS = [
   { name: "next_action", label: "Следующее действие", type: "enum", options: NEXT_ACTIONS },
   { name: "next_action_date", label: "Дата следующего действия", type: "date" },
   { name: "next_action_time", label: "Время следующего действия", type: "time" },
-  { name: "manager_comment", label: "Комментарий менеджера", type: "text", max: 4000 },
 
   /* 9. Просмотр объекта */
   { name: "viewing_property", label: "Объект просмотра", type: "enum", options: BUILDINGS },
@@ -274,6 +273,21 @@ export const LEAD_FIELDS = [
 
 /** Быстрый доступ к описанию поля по имени. */
 export const LEAD_FIELD_BY_NAME = new Map(LEAD_FIELDS.map((field) => [field.name, field]))
+
+/**
+ * История лида: какие поля к какому событию относятся. Остальные правки карточки
+ * в историю не попадают, чтобы за ними был виден ход переговоров.
+ */
+export const LEAD_EVENT_FIELDS = /** @type {const} */ ({
+  status: ["status"],
+  processing: ["processing"],
+  manager: ["manager"],
+  next_action: ["next_action", "next_action_date", "next_action_time"],
+  viewing: ["viewing_property", "viewing_date", "viewing_time", "viewing_result"],
+  outcome: ["outcome", "reject_reason"],
+})
+
+export const COMMENT_MAX = 4000
 
 /** Метки рекламы (раздел 15.3). Совпадают с AD_PARAMS в src/lib/attribution.ts. */
 export const AD_PARAMS = /** @type {const} */ ([

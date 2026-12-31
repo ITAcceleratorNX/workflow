@@ -411,14 +411,6 @@ export function LeadModal({ lead, managers, onClose, onSave, onDelete, onArchive
               <Field label="Время">
                 <TextInput type="time" value={draft.next_action_time ?? ""} onChange={setText("next_action_time")} />
               </Field>
-              <Field label="Комментарий менеджера" className="sm:col-span-2 lg:col-span-3">
-                <TextArea
-                  value={draft.manager_comment ?? ""}
-                  onChange={setText("manager_comment")}
-                  rows={4}
-                  placeholder="Суть разговора, результат контакта, договорённости"
-                />
-              </Field>
             </div>
           </Block>
 

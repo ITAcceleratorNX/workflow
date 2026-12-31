@@ -6,6 +6,7 @@
  */
 
 import { db, ensureSchema } from "./db.js"
+import { changeEvents, createdEvent, recordEvents } from "./leadEvents.js"
 import {
   AD_PARAMS,
   CLOSED_STATUSES,
@@ -187,11 +188,14 @@ function buildConditions(sql, query, { ignoreStatus = false, ignoreScope = false
       OR phone            ILIKE ${pattern}
       OR email            ILIKE ${pattern}
       OR form_comment     ILIKE ${pattern}
-      OR manager_comment  ILIKE ${pattern}
       OR desired_location ILIKE ${pattern}
       OR property         ILIKE ${pattern}
       OR viewing_property ILIKE ${pattern}
       OR manager          ILIKE ${pattern}
+      OR EXISTS (
+        SELECT 1 FROM crm_lead_events e
+        WHERE e.lead_id = crm_leads.id AND e.kind = 'comment' AND e.body ILIKE ${pattern}
+      )
       ${byPhone}
     )`)
   }
@@ -207,6 +211,7 @@ function buildConditions(sql, query, { ignoreStatus = false, ignoreScope = false
 /** numeric приходит из драйвера строкой — интерфейсу нужны числа. */
 function toApiLead(row) {
   const lead = { ...row }
+  delete lead.manager_comment
 
   for (const field of LEAD_FIELDS) {
     if (field.type !== "number" && field.type !== "int") continue
@@ -326,8 +331,8 @@ export async function listLeads(query, { all = false } = {}) {
 /* Запись                                                              */
 /* ------------------------------------------------------------------ */
 
-/** Ручное добавление лида (раздел 13). */
-export async function createLead(values) {
+/** Ручное добавление лида (раздел 13). Первый комментарий можно оставить сразу. */
+export async function createLead(values, author, comment = null) {
   await ensureSchema()
   const sql = db()
 
@@ -340,26 +345,36 @@ export async function createLead(values) {
     status: values.status || STATUS.NEW,
   }
 
-  const [created] = await sql`
-    INSERT INTO crm_leads ${sql(row, ...Object.keys(row))}
-    RETURNING *
-  `
-  return toApiLead(created)
+  return sql.begin(async (tx) => {
+    const [created] = await tx`INSERT INTO crm_leads ${tx(row, ...Object.keys(row))} RETURNING *`
+    await recordEvents(tx, created.id, author, [
+      createdEvent(created),
+      ...(comment ? [{ kind: "comment", body: comment }] : []),
+    ])
+    return toApiLead(created)
+  })
 }
 
-export async function updateLead(id, values) {
+export async function updateLead(id, values, author) {
   await ensureSchema()
   const sql = db()
 
   if (Object.keys(values).length === 0) return getLead(id)
 
-  const [updated] = await sql`
-    UPDATE crm_leads
-    SET ${sql(values, ...Object.keys(values))}, updated_at = now()
-    WHERE id = ${id}
-    RETURNING *
-  `
-  return updated ? toApiLead(updated) : null
+  return sql.begin(async (tx) => {
+    /* Блокировка строки: иначе двое одновременно запишут в историю одно и то же «было» */
+    const [before] = await tx`SELECT * FROM crm_leads WHERE id = ${id} FOR UPDATE`
+    if (!before) return null
+
+    const [after] = await tx`
+      UPDATE crm_leads
+      SET ${tx(values, ...Object.keys(values))}, updated_at = now()
+      WHERE id = ${id}
+      RETURNING *
+    `
+    await recordEvents(tx, id, author, changeEvents(before, after))
+    return toApiLead(after)
+  })
 }
 
 export async function getLead(id) {
@@ -369,29 +384,29 @@ export async function getLead(id) {
   return row ? toApiLead(row) : null
 }
 
-/**
- * Удаление лида. Возвращает признак того, что строка была и её убрали:
- * повторный запрос по тому же id отдаёт false, и вызывающий код отвечает 404.
- */
-export async function setLeadArchived(id, archived) {
+/** Архив и возврат из архива. Повторный запрос ничего не меняет и в историю не попадает. */
+export async function setLeadArchived(id, archived, author) {
   await ensureSchema()
-  const sql = db()
-  const [updated] = archived
-    ? await sql`
-        UPDATE crm_leads
-        SET archived_at = COALESCE(archived_at, now()), updated_at = now()
-        WHERE id = ${id}
-        RETURNING *
-      `
-    : await sql`
-        UPDATE crm_leads
-        SET archived_at = NULL, updated_at = now()
-        WHERE id = ${id}
-        RETURNING *
-      `
-  return updated ? toApiLead(updated) : null
+  return db().begin(async (tx) => {
+    const [before] = await tx`SELECT * FROM crm_leads WHERE id = ${id} FOR UPDATE`
+    if (!before) return null
+    if (Boolean(before.archived_at) === archived) return toApiLead(before)
+
+    const [after] = await tx`
+      UPDATE crm_leads
+      SET archived_at = ${archived ? tx`now()` : null}, updated_at = now()
+      WHERE id = ${id}
+      RETURNING *
+    `
+    await recordEvents(tx, id, author, [{ kind: archived ? "archived" : "restored" }])
+    return toApiLead(after)
+  })
 }
 
+/**
+ * Удаление лида вместе с историей. Возвращает признак того, что строка была и её убрали:
+ * повторный запрос по тому же id отдаёт false, и вызывающий код отвечает 404.
+ */
 export async function deleteLead(id) {
   await ensureSchema()
   const sql = db()
@@ -427,6 +442,9 @@ export async function createSiteLead(lead, adParams = {}) {
     row[param] = adParams[param] || null
   }
 
-  const [created] = await sql`INSERT INTO crm_leads ${sql(row, ...Object.keys(row))} RETURNING id`
-  return created?.id ?? null
+  return sql.begin(async (tx) => {
+    const [created] = await tx`INSERT INTO crm_leads ${tx(row, ...Object.keys(row))} RETURNING id`
+    await recordEvents(tx, created.id, null, [createdEvent(row)])
+    return created.id
+  })
 }

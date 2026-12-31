@@ -37,7 +37,6 @@ export function emptyDraft(): LeadDraft {
     next_action: null,
     next_action_date: null,
     next_action_time: null,
-    manager_comment: null,
     viewing_property: null,
     viewing_date: null,
     viewing_time: null,
@@ -69,4 +68,17 @@ export function draftFrom(lead: Lead): LeadDraft {
   }
 
   return draft
+}
+
+/**
+ * Только изменённые поля. Карточка могла быть открыта долго: если отправить её
+ * целиком, она вернёт старые значения поверх чужих правок, и история запишет
+ * это на того, кто нажал «Сохранить».
+ */
+export function changedFields(lead: Lead, draft: LeadDraft): Partial<LeadDraft> {
+  const initial = draftFrom(lead)
+  const keys = Object.keys(draft) as Array<keyof LeadDraft>
+  return Object.fromEntries(
+    keys.filter((key) => JSON.stringify(draft[key]) !== JSON.stringify(initial[key])).map((key) => [key, draft[key]])
+  )
 }

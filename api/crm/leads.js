@@ -3,12 +3,13 @@
  *
  *   GET    - список с фильтрами, поиском и постраничным выводом (разделы 3-5),
  *            вместе с ним managers: кого можно назначить и кто стоит в старых заявках
- *   POST   — ручное добавление лида (раздел 13)
+ *   POST   - ручное добавление лида (раздел 13); comment - первый комментарий в историю
  *   PATCH  — сохранение карточки лида, id в теле запроса (раздел 6)
  *   DELETE — удаление лида, id в параметрах запроса
  */
 
 import { requireSession } from "../_lib/auth.js"
+import { EstateError } from "../_lib/estate.js"
 import { json, methodNotAllowed, readBody } from "../_lib/http.js"
 import {
   coerceLeadFields,
@@ -19,6 +20,7 @@ import {
   setLeadArchived,
   updateLead,
 } from "../_lib/leads.js"
+import { readComment } from "../_lib/leadEvents.js"
 import { canBeManager, listManagers } from "../_lib/users.js"
 import { LEAD_FIELD_BY_NAME, requiredFieldsFor } from "../../shared/crm.js"
 
@@ -42,7 +44,8 @@ async function managerProblem({ manager }, current) {
 }
 
 export default async function handler(req, res) {
-  if (!(await requireSession(req, res))) return
+  const user = await requireSession(req, res)
+  if (!user) return
 
   try {
     if (req.method === "GET") {
@@ -78,7 +81,7 @@ export default async function handler(req, res) {
         const problem = await managerProblem(values)
         if (problem) return json(res, 400, { error: problem })
 
-        return json(res, 201, { lead: await createLead(values) })
+        return json(res, 201, { lead: await createLead(values, user, readComment(body.comment)) })
       }
 
       const id = Number(body.id)
@@ -106,9 +109,9 @@ export default async function handler(req, res) {
       }
 
       let lead = current
-      if (hasFields) lead = (await updateLead(id, values)) ?? lead
+      if (hasFields) lead = (await updateLead(id, values, user)) ?? lead
       if (hasArchiveFlag) {
-        lead = await setLeadArchived(id, archiveFlag)
+        lead = await setLeadArchived(id, archiveFlag, user)
         if (!lead) return json(res, 404, { error: "Лид не найден" })
       }
 
@@ -117,6 +120,7 @@ export default async function handler(req, res) {
 
     return methodNotAllowed(res, ["GET", "POST", "PATCH", "DELETE"])
   } catch (error) {
+    if (error instanceof EstateError) return json(res, error.status, { error: error.message })
     console.error("Ошибка CRM /leads", error)
     return json(res, 500, { error: "Не удалось выполнить операцию" })
   }

@@ -9,10 +9,14 @@ import { AD_PARAMS, LEAD_FIELDS } from "../../shared/crm.js"
 
 const TZ = "Asia/Almaty"
 
-/** Колонки выгрузки: номер, все поля карточки, метки рекламы и служебные даты. */
+/** Колонки выгрузки: номер, все поля карточки, комментарии, метки рекламы и служебные даты. */
 const COLUMNS = [
   { key: "id", label: "ID" },
-  ...LEAD_FIELDS.map(({ name, label, type }) => ({ key: name, label, type })),
+  ...LEAD_FIELDS.flatMap(({ name, label, type }) => [
+    { key: name, label, type },
+    /* Там же, где раньше была колонка «Комментарий менеджера» */
+    ...(name === "next_action_time" ? [{ key: "comments", label: "Комментарии", type: "comments" }] : []),
+  ]),
   ...AD_PARAMS.map((name) => ({ key: name, label: name.toUpperCase().replace("_", " ") })),
   { key: "created_at", label: "Дата создания", type: "datetime" },
   { key: "updated_at", label: "Дата последнего обновления", type: "datetime" },
@@ -30,10 +34,15 @@ const formatDateTime = (value) =>
       })
     : ""
 
+/** Все комментарии лида в одной ячейке, каждый с новой строки. */
+const formatComment = ({ author, body, created_at }) =>
+  author ? `${formatDateTime(created_at)}, ${author}: ${body}` : `Автор неизвестен: ${body}`
+
 function formatCell(column, value) {
   if (value === null || value === undefined) return ""
   if (column.type === "datetime") return formatDateTime(value)
   if (column.type === "multi") return Array.isArray(value) ? value.join(", ") : ""
+  if (column.type === "comments") return value.map(formatComment).join("\n")
   return String(value)
 }
 

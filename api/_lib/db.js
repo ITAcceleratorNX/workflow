@@ -151,6 +151,7 @@ const SCHEMA_SQL = `
     next_action       text,
     next_action_date  date,
     next_action_time  text,
+    -- Больше не заполняется: комментарии лежат в crm_lead_events. Нужна версии до истории лида
     manager_comment   text,
 
     -- 9. Просмотр объекта
@@ -218,6 +219,44 @@ const SCHEMA_SQL = `
   );
 
   CREATE INDEX IF NOT EXISTS crm_sessions_user_idx ON crm_sessions (user_id);
+
+  -- История лида и комментарии. Записи только добавляются.
+  -- author_id пустой у заявок с сайта и у всего, что было до личных логинов.
+  CREATE TABLE IF NOT EXISTS crm_lead_events (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    lead_id        bigint      NOT NULL REFERENCES crm_leads (id) ON DELETE CASCADE,
+    kind           text        NOT NULL,
+    author_id      bigint      REFERENCES crm_users (id),
+    body           text,
+    data           jsonb       NOT NULL DEFAULT '{}',
+    created_at     timestamptz NOT NULL DEFAULT now()
+  );
+
+  CREATE INDEX IF NOT EXISTS crm_lead_events_lead_idx ON crm_lead_events (lead_id, created_at, id);
+  CREATE UNIQUE INDEX IF NOT EXISTS crm_lead_events_created_idx ON crm_lead_events (lead_id) WHERE kind = 'created';
+  CREATE UNIQUE INDEX IF NOT EXISTS crm_lead_events_legacy_idx ON crm_lead_events (lead_id, md5(body))
+    WHERE kind = 'comment' AND author_id IS NULL;
+
+  -- Старые заявки: начало истории и текст из поля «Комментарий менеджера». Сама колонка не
+  -- меняется, поэтому можно вернуть прежнюю версию, а при новом обновлении добавится недостающее.
+  INSERT INTO crm_lead_events (lead_id, kind, data, created_at)
+  SELECT id, 'created',
+         jsonb_build_object('source', source, 'source_label', source_label, 'form_comment', form_comment),
+         created_at
+  FROM crm_leads l
+  WHERE NOT EXISTS (SELECT 1 FROM crm_lead_events e WHERE e.lead_id = l.id AND e.kind = 'created')
+  ON CONFLICT DO NOTHING;
+
+  -- Когда писали комментарий, неизвестно: последнее изменение заявки - самая поздняя возможная дата
+  INSERT INTO crm_lead_events (lead_id, kind, body, created_at)
+  SELECT id, 'comment', btrim(manager_comment), updated_at
+  FROM crm_leads l
+  WHERE btrim(manager_comment) <> ''
+    AND NOT EXISTS (
+      SELECT 1 FROM crm_lead_events e
+      WHERE e.lead_id = l.id AND e.kind = 'comment' AND e.author_id IS NULL AND e.body = btrim(l.manager_comment)
+    )
+  ON CONFLICT DO NOTHING;
 
   -- Управление арендой, этап 1: структура БЦ → этаж → блок → офис.
   -- Таблицы лидов не меняются. Откат: DROP таблиц pm_* — заявки остаются.

@@ -2,6 +2,7 @@
 
 import { db, ensureSchema } from "./db.js"
 import { EstateError, readText, requireId } from "./estate.js"
+import { renameInEvents } from "./leadEvents.js"
 import {
   generatePassword,
   hashPassword,
@@ -183,6 +184,7 @@ export async function updateUser(actor, input) {
     /* В заявке ответственный записан именем: после правки имени она должна остаться за ним */
     if (row.name !== before.name) {
       await tx`UPDATE crm_leads SET manager = ${row.name} WHERE manager = ${before.name}`
+      await renameInEvents(tx, before.name, row.name)
     }
     return staffRow(row)
   })
