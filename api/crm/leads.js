@@ -8,7 +8,6 @@
  */
 
 import { requireSession } from "../_lib/auth.js"
-import { isDatabaseConfigured } from "../_lib/db.js"
 import { json, methodNotAllowed, readBody } from "../_lib/http.js"
 import {
   coerceLeadFields,
@@ -35,11 +34,7 @@ function missingRequired(lead) {
 }
 
 export default async function handler(req, res) {
-  if (!requireSession(req, res)) return
-
-  if (!isDatabaseConfigured()) {
-    return json(res, 503, { error: "CRM не настроена: не задан DATABASE_URL" })
-  }
+  if (!(await requireSession(req, res))) return
 
   try {
     if (req.method === "GET") {

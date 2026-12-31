@@ -10,7 +10,7 @@ import { assignTenant, releaseUnit } from "../_lib/leases.js"
 import { estateBody, mutateEstate, prepareEstate, sendEstate } from "../_lib/estateHttp.js"
 
 export default async function handler(req, res) {
-  if (!prepareEstate(req, res, ["POST"])) return
+  if (!(await prepareEstate(req, res, ["POST"]))) return
 
   const body = estateBody(req, res)
   if (!body) return

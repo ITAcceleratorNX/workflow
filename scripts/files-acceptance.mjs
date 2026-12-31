@@ -7,9 +7,9 @@
 
 import crypto from "node:crypto"
 import sharp from "sharp"
+import { signIn } from "./crm-login.mjs"
 
 const base = process.env.CRM_BASE_URL || "http://127.0.0.1:5173"
-const password = process.env.CRM_PASSWORD || "crm-test"
 const MB = 1024 * 1024
 
 let failed = 0
@@ -91,9 +91,7 @@ async function createOffices() {
 }
 
 async function main() {
-  const login = await api("/api/crm/session", { method: "POST", body: { password }, auth: false })
-  cookie = login.response.headers.get("set-cookie")?.split(";")[0] ?? ""
-  if (!cookie) throw new Error(`Нет сессии: ${login.status}`)
+  cookie = await signIn(base)
 
   const building = await createOffices()
   const units = unitsOf(building)

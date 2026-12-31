@@ -5,18 +5,13 @@
  */
 
 import { requireSession } from "../_lib/auth.js"
-import { isDatabaseConfigured } from "../_lib/db.js"
 import { json, methodNotAllowed } from "../_lib/http.js"
 import { csvFileName, leadsToCsv } from "../_lib/csv.js"
 import { listLeads } from "../_lib/leads.js"
 
 export default async function handler(req, res) {
-  if (!requireSession(req, res)) return
+  if (!(await requireSession(req, res))) return
   if (req.method !== "GET") return methodNotAllowed(res, ["GET"])
-
-  if (!isDatabaseConfigured()) {
-    return json(res, 503, { error: "CRM не настроена: не задан DATABASE_URL" })
-  }
 
   try {
     const { rows } = await listLeads(req.query ?? {}, { all: true })

@@ -35,11 +35,37 @@ export async function request<T>(url: string, init?: RequestInit): Promise<T> {
   return (await response.json()) as T
 }
 
-export const checkSession = () =>
-  request<{ authenticated: boolean }>("/api/crm/session").then((data) => data.authenticated)
+export interface CrmUser {
+  id: number
+  name: string
+  login: string
+  role: "admin" | "staff"
+}
 
-export const login = (password: string) =>
-  request<{ ok: true }>("/api/crm/session", { method: "POST", body: JSON.stringify({ password }) })
+/** Кто вошёл. setup: сотрудников ещё нет, нужно создать первого администратора. */
+export const fetchSession = () => request<{ user: CrmUser | null; setup: boolean }>("/api/crm/session")
+
+const openSession = (body: object) =>
+  request<{ user: CrmUser }>("/api/crm/session", { method: "POST", body: JSON.stringify(body) }).then(
+    (data) => data.user
+  )
+
+export const login = (login: string, password: string) => openSession({ login, password })
+
+export interface FirstAdminDraft {
+  shared_password: string
+  name: string
+  login: string
+  password: string
+}
+
+export const createFirstAdmin = (draft: FirstAdminDraft) => openSession({ action: "setup", ...draft })
+
+export const changePassword = (currentPassword: string, password: string) =>
+  request<{ ok: true }>("/api/crm/password", {
+    method: "POST",
+    body: JSON.stringify({ current_password: currentPassword, password }),
+  })
 
 export const logout = () => request<{ ok: true }>("/api/crm/session", { method: "DELETE" })
 

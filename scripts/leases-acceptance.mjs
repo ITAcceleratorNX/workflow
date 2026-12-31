@@ -6,9 +6,9 @@
  */
 
 import crypto from "node:crypto"
+import { signIn } from "./crm-login.mjs"
 
 const base = process.env.CRM_BASE_URL || "http://localhost:5173"
-const password = process.env.CRM_PASSWORD || "crm-test"
 
 let failed = 0
 let cookie = ""
@@ -53,9 +53,7 @@ async function main() {
   const guest = await lease({ unit_id: 1, tenant_id: 1 }, { auth: false })
   record("Без входа назначить нельзя", guest.status === 401)
 
-  const login = await post("session", { password }, { auth: false })
-  cookie = login.response.headers.get("set-cookie")?.split(";")[0] ?? ""
-  if (!cookie) throw new Error(`Нет сессии: ${login.status}`)
+  cookie = await signIn(base)
 
   const building = await createOffices()
   const offices = unitsOf(building)

@@ -16,7 +16,7 @@ import {
 import { estateBody, mutateEstate, prepareEstate, sendEstate } from "../_lib/estateHttp.js"
 
 export default async function handler(req, res) {
-  if (!prepareEstate(req, res, ["GET", "POST", "PATCH"])) return
+  if (!(await prepareEstate(req, res, ["GET", "POST", "PATCH"]))) return
 
   if (req.method === "GET") {
     return sendEstate(res, async () => {

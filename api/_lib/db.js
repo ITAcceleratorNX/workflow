@@ -193,6 +193,29 @@ const SCHEMA_SQL = `
   UPDATE crm_leads SET status = 'Успешно' WHERE status = 'Сделка';
   UPDATE crm_leads SET status = 'Отказ / Нецелевые' WHERE status IN ('Отказ', 'Нецелевой', 'Дубль');
 
+  -- Сотрудники CRM. Логин хранится в нижнем регистре. Строки не удаляются:
+  -- на них ссылается автор записей, а доступ закрывает disabled_at.
+  CREATE TABLE IF NOT EXISTS crm_users (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    name           text        NOT NULL,
+    login          text        NOT NULL UNIQUE,
+    password_hash  text        NOT NULL,
+    role           text        NOT NULL DEFAULT 'staff' CHECK (role IN ('admin', 'staff')),
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    updated_at     timestamptz NOT NULL DEFAULT now(),
+    disabled_at    timestamptz
+  );
+
+  -- Открытые входы. Сам токен есть только в cookie, здесь его хеш.
+  CREATE TABLE IF NOT EXISTS crm_sessions (
+    token_hash     text        PRIMARY KEY,
+    user_id        bigint      NOT NULL REFERENCES crm_users (id),
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    expires_at     timestamptz NOT NULL
+  );
+
+  CREATE INDEX IF NOT EXISTS crm_sessions_user_idx ON crm_sessions (user_id);
+
   -- Управление арендой, этап 1: структура БЦ → этаж → блок → офис.
   -- Таблицы лидов не меняются. Откат: DROP таблиц pm_* — заявки остаются.
   CREATE TABLE IF NOT EXISTS pm_buildings (

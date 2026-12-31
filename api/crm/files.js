@@ -19,7 +19,7 @@ const inlineName = (name) =>
   `inline; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16)}`)}`
 
 export default async function handler(req, res) {
-  if (!prepareEstate(req, res, ["GET", "POST"])) return
+  if (!(await prepareEstate(req, res, ["GET", "POST"]))) return
   if (!isStorageConfigured()) {
     return json(res, 503, { error: "Хранилище файлов не настроено: не заданы переменные STORAGE_*" })
   }

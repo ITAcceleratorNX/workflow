@@ -38,23 +38,34 @@ export function clientIp(req) {
 }
 
 /**
- * Ограничение частоты по ключу. В serverless счётчик живёт в пределах тёплого
- * инстанса — от подбора пароля перебором этого достаточно, а как строгую
- * гарантию его никто и не использует.
+ * Ограничение неудачных попыток по ключу. Счётчик живёт в памяти процесса: от
+ * подбора пароля этого достаточно, а строгой гарантией он и не служит.
+ *
+ * Попытка списывается заранее и возвращается при успехе. Если считать только
+ * после проверки, сотня одновременных запросов проскочит до первого отказа.
  */
-export function createRateLimiter({ windowMs, max }) {
+export function createAttemptLimiter({ windowMs, max }) {
   const hits = new Map()
 
-  return function isLimited(key) {
-    const now = Date.now()
-    const record = hits.get(key)
+  return {
+    /** false - попытки кончились. */
+    take(key) {
+      const now = Date.now()
+      if (hits.size > 5000) {
+        for (const [other, record] of hits) if (now - record.start > windowMs) hits.delete(other)
+      }
 
-    if (!record || now - record.start > windowMs) {
-      hits.set(key, { start: now, count: 1 })
-      return false
-    }
-
-    record.count += 1
-    return record.count > max
+      const record = hits.get(key)
+      if (!record || now - record.start > windowMs) {
+        hits.set(key, { start: now, count: 1 })
+        return true
+      }
+      record.count += 1
+      return record.count <= max
+    },
+    giveBack(key) {
+      const record = hits.get(key)
+      if (record) record.count -= 1
+    },
   }
 }

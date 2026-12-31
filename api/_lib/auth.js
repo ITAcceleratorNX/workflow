@@ -1,63 +1,19 @@
 /**
- * Вход в CRM по одному общему паролю без логина (раздел 16 ТЗ).
+ * Сессии CRM. У каждого сотрудника свой логин и пароль.
  *
- * Переменные окружения:
- *   CRM_PASSWORD       — обязательный, общий пароль. Выдаётся заказчиком.
- *   CRM_SESSION_SECRET — необязательный, ключ подписи сессии.
- *
- * Пароль не попадает в cookie. В cookie лежит только срок действия и подпись
- * HMAC-SHA256. Если ключ подписи не задан, он выводится из пароля: тогда смена
- * пароля автоматически обесценивает все выданные сессии.
+ * В cookie лежит случайный токен, в базе - его хеш и сотрудник. Поэтому выход,
+ * смена пароля и отключение сотрудника закрывают доступ сразу, а не через неделю.
  */
 
 import crypto from "node:crypto"
+import { db, ensureSchema, isDatabaseConfigured } from "./db.js"
+import { json } from "./http.js"
+import { userRow } from "./users.js"
 
 const COOKIE_NAME = "crm_session"
-const SESSION_TTL_MS = 7 * 24 * 60 * 60 * 1000
+const SESSION_SECONDS = 7 * 24 * 60 * 60
 
-const password = () => process.env.CRM_PASSWORD || ""
-
-/** CRM без пароля не запускается: иначе она открыта всему интернету. */
-export const isAuthConfigured = () => Boolean(password())
-
-const signingKey = () =>
-  process.env.CRM_SESSION_SECRET || crypto.createHash("sha256").update(`crm:${password()}`).digest("hex")
-
-const base64url = (value) => Buffer.from(value).toString("base64url")
-
-const sign = (payload) => crypto.createHmac("sha256", signingKey()).update(payload).digest("base64url")
-
-/** Сравнение постоянного времени: длину строк сначала выравниваем хешем. */
-function equals(a, b) {
-  const left = crypto.createHash("sha256").update(String(a)).digest()
-  const right = crypto.createHash("sha256").update(String(b)).digest()
-  return crypto.timingSafeEqual(left, right)
-}
-
-export const passwordMatches = (input) => Boolean(input) && equals(input, password())
-
-export function issueToken() {
-  const payload = base64url(JSON.stringify({ exp: Date.now() + SESSION_TTL_MS }))
-  return `${payload}.${sign(payload)}`
-}
-
-function isTokenValid(token) {
-  if (typeof token !== "string") return false
-
-  const separator = token.lastIndexOf(".")
-  if (separator === -1) return false
-
-  const payload = token.slice(0, separator)
-  const signature = token.slice(separator + 1)
-  if (!equals(signature, sign(payload))) return false
-
-  try {
-    const { exp } = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"))
-    return typeof exp === "number" && exp > Date.now()
-  } catch {
-    return false
-  }
-}
+const hashOf = (token) => crypto.createHash("sha256").update(token).digest("hex")
 
 function readCookie(req, name) {
   const header = req.headers.cookie
@@ -66,52 +22,71 @@ function readCookie(req, name) {
   for (const part of header.split(";")) {
     const entry = part.trim()
     const separator = entry.indexOf("=")
-    if (separator !== -1 && entry.slice(0, separator) === name) {
-      return decodeURIComponent(entry.slice(separator + 1))
-    }
+    if (separator !== -1 && entry.slice(0, separator) === name) return entry.slice(separator + 1)
   }
   return ""
 }
 
-export const hasSession = (req) => isTokenValid(readCookie(req, COOKIE_NAME))
+/** Хеш токена текущего входа. */
+export const sessionHash = (req) => hashOf(readCookie(req, COOKIE_NAME))
 
 /* На Vercel всё идёт по HTTPS; локально под http флаг Secure отбросил бы cookie. */
 const isSecure = (req) =>
   req.headers["x-forwarded-proto"] === "https" || process.env.NODE_ENV === "production"
 
-function buildCookie(req, value, maxAgeSeconds) {
-  return [
-    `${COOKIE_NAME}=${encodeURIComponent(value)}`,
-    "Path=/",
-    "HttpOnly",
-    "SameSite=Lax",
-    `Max-Age=${maxAgeSeconds}`,
-    isSecure(req) ? "Secure" : "",
-  ]
-    .filter(Boolean)
-    .join("; ")
+function setCookie(req, res, value, maxAgeSeconds) {
+  const parts = [`${COOKIE_NAME}=${value}`, "Path=/", "HttpOnly", "SameSite=Lax", `Max-Age=${maxAgeSeconds}`]
+  if (isSecure(req)) parts.push("Secure")
+  res.setHeader("Set-Cookie", parts.join("; "))
 }
 
-export function setSessionCookie(req, res, token) {
-  res.setHeader("Set-Cookie", buildCookie(req, token, Math.floor(SESSION_TTL_MS / 1000)))
+export async function startSession(req, res, user) {
+  const token = crypto.randomBytes(32).toString("base64url")
+  const expiresAt = new Date(Date.now() + SESSION_SECONDS * 1000)
+
+  const sql = db()
+  await sql`DELETE FROM crm_sessions WHERE expires_at < now()`
+  await sql`INSERT INTO crm_sessions ${sql({ token_hash: hashOf(token), user_id: user.id, expires_at: expiresAt })}`
+  setCookie(req, res, token, SESSION_SECONDS)
 }
 
-export function clearSessionCookie(req, res) {
-  res.setHeader("Set-Cookie", buildCookie(req, "", 0))
+export async function endSession(req, res) {
+  setCookie(req, res, "", 0)
+  await ensureSchema()
+  await db()`DELETE FROM crm_sessions WHERE token_hash = ${sessionHash(req)}`
+}
+
+/** Сотрудник текущей сессии или null. */
+export async function currentUser(req) {
+  if (!readCookie(req, COOKIE_NAME)) return null
+
+  await ensureSchema()
+  const [row] = await db()`
+    SELECT u.*
+    FROM crm_sessions s
+    JOIN crm_users u ON u.id = s.user_id
+    WHERE s.token_hash = ${sessionHash(req)} AND s.expires_at > now() AND u.disabled_at IS NULL
+  `
+  return row ? userRow(row) : null
 }
 
 /**
- * Пропускает дальше только со свежей сессией. Возвращает признак, а не бросает
- * исключение: вызывающий код просто выходит из обработчика.
+ * Пропускает дальше только со свежей сессией и возвращает сотрудника. Иначе
+ * отвечает сама и возвращает null. Без await проверка пропустит всех.
  */
-export function requireSession(req, res) {
-  if (!isAuthConfigured()) {
-    res.status(503).json({ error: "CRM не настроена: не задан CRM_PASSWORD" })
-    return false
+export async function requireSession(req, res) {
+  if (!isDatabaseConfigured()) {
+    json(res, 503, { error: "CRM не настроена: не задан DATABASE_URL" })
+    return null
   }
-  if (!hasSession(req)) {
-    res.status(401).json({ error: "Требуется вход" })
-    return false
+
+  try {
+    const user = await currentUser(req)
+    if (!user) json(res, 401, { error: "Требуется вход" })
+    return user
+  } catch (error) {
+    console.error("Ошибка проверки входа в CRM", error)
+    json(res, 500, { error: "Не удалось проверить вход. Попробуйте ещё раз" })
+    return null
   }
-  return true
 }

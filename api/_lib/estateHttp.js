@@ -1,21 +1,18 @@
 /** Общий вход для функций управления арендой: сессия, база, ошибки. */
 
 import { requireSession } from "./auth.js"
-import { isDatabaseConfigured } from "./db.js"
 import { json, methodNotAllowed, readBody } from "./http.js"
 import { EstateError, withIdempotency } from "./estate.js"
 
-export function prepareEstate(req, res, methods) {
-  if (!requireSession(req, res)) return null
-  if (!isDatabaseConfigured()) {
-    json(res, 503, { error: "CRM не настроена: не задан DATABASE_URL" })
-    return null
-  }
+/** Возвращает вошедшего сотрудника или null, если ответ уже отправлен. Вызывать с await. */
+export async function prepareEstate(req, res, methods) {
+  const user = await requireSession(req, res)
+  if (!user) return null
   if (!methods.includes(req.method)) {
     methodNotAllowed(res, methods)
     return null
   }
-  return true
+  return user
 }
 
 export function estateBody(req, res) {

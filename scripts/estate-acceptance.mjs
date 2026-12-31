@@ -1,10 +1,11 @@
 /**
  * Приёмочные сценарии этапа 1 управления арендой.
- * Запуск: DATABASE_URL=... CRM_PASSWORD=... node scripts/estate-acceptance.mjs
+ * Запуск: CRM_BASE_URL=... CRM_PASSWORD=... node scripts/estate-acceptance.mjs
  */
 
+import { signIn } from "./crm-login.mjs"
+
 const base = process.env.CRM_BASE_URL || "http://127.0.0.1:5173"
-const password = process.env.CRM_PASSWORD || "crm-test"
 
 const results = []
 
@@ -40,10 +41,8 @@ async function main() {
   const guest = await request("/api/crm/buildings")
   record("Без входа API бизнес-центров недоступен", guest.status === 401, `status ${guest.status}`)
 
-  const login = await request("/api/crm/session", { method: "POST", body: { password } })
-  const cookie = login.cookie?.split(";")[0]
-  record("Вход по паролю CRM", login.status === 200 && Boolean(cookie), `status ${login.status}`)
-  if (!cookie) throw new Error("Нет сессии")
+  const cookie = await signIn(base)
+  record("Вход с личным логином", Boolean(cookie))
 
   const lead = await request("/api/crm/leads", {
     method: "POST",

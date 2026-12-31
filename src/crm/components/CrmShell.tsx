@@ -1,7 +1,9 @@
 import { NavLink, useLocation } from "react-router-dom"
-import { Building2, Inbox, Kanban, LogOut, Archive, Menu, Users, X, type LucideIcon } from "lucide-react"
+import { Building2, Inbox, Kanban, LogOut, Archive, CircleUserRound, Menu, Users, X, type LucideIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { cn } from "../../lib/utils"
+import type { CrmUser } from "../api"
+import { ProfileSheet } from "../auth/ProfileSheet"
 
 interface NavItem {
   to: string
@@ -22,6 +24,9 @@ const ESTATE: NavItem[] = [
   { to: "/crm/buildings", label: "Бизнес-центры", icon: Building2, end: false },
   { to: "/crm/tenants", label: "Арендаторы", icon: Users, end: false, related: "/crm/contracts" },
 ]
+
+const HEADER_BUTTON =
+  "flex h-10 min-w-0 items-center gap-2 rounded-xl px-3 text-[14px] font-medium text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800"
 
 const isRelated = (item: NavItem, path: string) => Boolean(item.related && path.startsWith(item.related))
 
@@ -62,8 +67,15 @@ function NavGroup({
   )
 }
 
-export function CrmShell({ onSignOut, children }: { onSignOut: () => void; children: ReactNode }) {
+interface CrmShellProps {
+  user: CrmUser
+  onSignOut: () => void
+  children: ReactNode
+}
+
+export function CrmShell({ user, onSignOut, children }: CrmShellProps) {
   const [open, setOpen] = useState(false)
+  const [profileOpen, setProfileOpen] = useState(false)
   const location = useLocation()
 
   const sidebar = (
@@ -122,18 +134,27 @@ export function CrmShell({ onSignOut, children }: { onSignOut: () => void; child
             {ESTATE.find((item) => location.pathname.startsWith(item.to) || isRelated(item, location.pathname))?.label ??
               "Продажи"}
           </p>
-          <button
-            type="button"
-            onClick={onSignOut}
-            className="ml-auto flex items-center gap-2 rounded-xl px-3 py-2 text-[14px] font-medium text-ink-muted transition-colors hover:bg-brand-50 hover:text-brand-800"
-          >
-            <LogOut className="h-4 w-4" />
-            <span className="hidden sm:inline">Выйти</span>
-          </button>
+          <div className="ml-auto flex min-w-0 items-center gap-1">
+            <button
+              type="button"
+              onClick={() => setProfileOpen(true)}
+              aria-label={`Мой профиль: ${user.name}`}
+              className={HEADER_BUTTON}
+            >
+              <CircleUserRound className="h-5 w-5 shrink-0 sm:h-4 sm:w-4" />
+              <span className="hidden max-w-56 truncate sm:inline">{user.name}</span>
+            </button>
+            <button type="button" onClick={onSignOut} aria-label="Выйти" className={HEADER_BUTTON}>
+              <LogOut className="h-5 w-5 shrink-0 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">Выйти</span>
+            </button>
+          </div>
         </header>
 
         {children}
       </div>
+
+      {profileOpen && <ProfileSheet user={user} onClose={() => setProfileOpen(false)} onSignOut={onSignOut} />}
     </div>
   )
 }

@@ -2,7 +2,9 @@ import { useCallback, useEffect, useState } from "react"
 import { Navigate, useLocation } from "react-router-dom"
 import { Loader2 } from "lucide-react"
 import * as api from "./api"
-import { LoginScreen } from "./components/LoginScreen"
+import type { CrmUser, FirstAdminDraft } from "./api"
+import { LoginScreen } from "./auth/LoginScreen"
+import { SetupScreen } from "./auth/SetupScreen"
 import { LeadsScreen } from "./components/LeadsScreen"
 import { BoardScreen } from "./components/BoardScreen"
 import { CrmShell } from "./components/CrmShell"
@@ -12,7 +14,11 @@ import { BuildingWorkspace } from "./estate/BuildingWorkspace"
 import { TenantCard } from "./tenants/TenantCard"
 import { TenantsScreen } from "./tenants/TenantsScreen"
 
-type Access = "checking" | "guest" | "signed-in"
+type Access =
+  | { state: "checking" }
+  | { state: "setup" }
+  | { state: "guest"; note?: string }
+  | { state: "signed-in"; user: CrmUser }
 
 /**
  * Точка входа CRM (маршрут /crm).
@@ -22,7 +28,7 @@ type Access = "checking" | "guest" | "signed-in"
  */
 function CrmPage() {
   const location = useLocation()
-  const [access, setAccess] = useState<Access>("checking")
+  const [access, setAccess] = useState<Access>({ state: "checking" })
 
   /* Служебный экран не должен попадать в поисковую выдачу */
   useEffect(() => {
@@ -40,12 +46,12 @@ function CrmPage() {
     let active = true
 
     api
-      .checkSession()
-      .then((authenticated) => {
-        if (active) setAccess(authenticated ? "signed-in" : "guest")
+      .fetchSession()
+      .then(({ user, setup }) => {
+        if (active) setAccess(user ? { state: "signed-in", user } : { state: setup ? "setup" : "guest" })
       })
       .catch(() => {
-        if (active) setAccess("guest")
+        if (active) setAccess({ state: "guest" })
       })
 
     return () => {
@@ -53,18 +59,27 @@ function CrmPage() {
     }
   }, [])
 
-  const handleLogin = useCallback(async (password: string) => {
-    await api.login(password)
-    setAccess("signed-in")
+  const handleLogin = useCallback(async (login: string, password: string) => {
+    setAccess({ state: "signed-in", user: await api.login(login, password) })
+  }, [])
+
+  const handleSetup = useCallback(async (draft: FirstAdminDraft) => {
+    try {
+      setAccess({ state: "signed-in", user: await api.createFirstAdmin(draft) })
+    } catch (cause) {
+      /* Пока заполняли форму, администратора создал кто-то другой */
+      if (!(cause instanceof api.CrmError) || cause.status !== 409) throw cause
+      setAccess({ state: "guest", note: cause.message })
+    }
   }, [])
 
   const handleSignOut = useCallback(() => {
-    setAccess("guest")
+    setAccess({ state: "guest" })
     /* Выход не должен ломать интерфейс, даже если запрос не дошёл */
     void api.logout().catch(() => undefined)
   }, [])
 
-  if (access === "checking") {
+  if (access.state === "checking") {
     return (
       <div className="flex min-h-screen items-center justify-center bg-brand-50">
         <Loader2 className="h-6 w-6 animate-spin text-brand-400" />
@@ -73,10 +88,11 @@ function CrmPage() {
     )
   }
 
-  if (access === "guest") return <LoginScreen onSubmit={handleLogin} />
+  if (access.state === "setup") return <SetupScreen onSubmit={handleSetup} />
+  if (access.state === "guest") return <LoginScreen note={access.note} onSubmit={handleLogin} />
 
   return (
-    <CrmShell onSignOut={handleSignOut}>
+    <CrmShell user={access.user} onSignOut={handleSignOut}>
       <CrmScreen path={location.pathname} onSignOut={handleSignOut} />
     </CrmShell>
   )
