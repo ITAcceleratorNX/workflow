@@ -134,7 +134,7 @@ Railway. Берите строку с пулером — функции Vercel �
 
 ```sql
 DROP TABLE IF EXISTS pm_leases, pm_tenants, pm_idempotency,
-  pm_operation_units, pm_operations, pm_units, pm_blocks, pm_floors, pm_buildings;
+  pm_operation_units, pm_operations, pm_units, pm_files, pm_blocks, pm_floors, pm_buildings;
 ```
 
 Таблица `crm_leads` при этом не меняется.
@@ -144,6 +144,45 @@ DROP TABLE IF EXISTS pm_leases, pm_tenants, pm_idempotency,
 драйвер отправляет их серверу как настройки соединения, и Postgres обрывает
 подключение с «unrecognized configuration parameter» — см. `withoutForeignParams`
 в [api/_lib/db.js](api/_lib/db.js).
+
+### Файлы
+
+Фото офисов лежат в S3-хранилище, а в таблице `pm_files` - только их описание.
+Хранилище запускается в Docker: [deploy/storage/compose.yml](deploy/storage/compose.yml).
+Это Silo, поддерживаемый форк MinIO. Код работает по обычному протоколу S3,
+поэтому сервер можно заменить, поменяв переменные и скопировав файлы.
+
+```bash
+cd deploy/storage && cp .env.example .env
+```
+
+Заполните `.env` и запустите:
+
+```bash
+docker compose up -d
+```
+
+Переменные для `.env` проекта:
+
+| Переменная           | Значение                                              |
+|----------------------|-------------------------------------------------------|
+| `STORAGE_ENDPOINT`   | адрес хранилища, на том же сервере `http://127.0.0.1:9000` |
+| `STORAGE_BUCKET`     | бакет, по умолчанию `tmk-crm`                         |
+| `STORAGE_ACCESS_KEY` | ключ CRM из `deploy/storage/.env`                     |
+| `STORAGE_SECRET_KEY` | секрет ключа из `deploy/storage/.env`                 |
+
+Хранилище закрыто от интернета, файлы отдаёт `/api/crm/files` после проверки
+сессии. Без хранилища CRM работает, недоступны только файлы.
+
+Фото принимаются в JPG и PNG до 10 МБ, сервер сохраняет их в WebP до 1600 px.
+В nginx для `/api/crm/files` нужен `client_max_body_size` не меньше 11 МБ: по
+умолчанию он 1 МБ, и большие фото не дойдут до приложения.
+
+Проверка на тестовой базе:
+
+```bash
+node scripts/files-acceptance.mjs
+```
 
 ### Справочники
 

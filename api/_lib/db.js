@@ -304,6 +304,18 @@ const SCHEMA_SQL = `
   );
 
   CREATE INDEX IF NOT EXISTS pm_leases_unit_idx ON pm_leases (unit_id);
+
+  -- Файлы CRM. Содержимое лежит в S3-хранилище под object_key, здесь только описание.
+  CREATE TABLE IF NOT EXISTS pm_files (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    kind           text        NOT NULL,
+    object_key     text        NOT NULL UNIQUE,
+    content_type   text        NOT NULL,
+    size_bytes     bigint      NOT NULL,
+    created_at     timestamptz NOT NULL DEFAULT now()
+  );
+
+  ALTER TABLE pm_units ADD COLUMN IF NOT EXISTS photo_file_id bigint REFERENCES pm_files (id);
 `
 
 /**

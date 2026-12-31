@@ -25,6 +25,10 @@ function readBody(req: IncomingMessage): Promise<unknown> {
   })
 }
 
+/** Файлы обработчик читает из запроса сам: перевод в строку испортил бы их. */
+const isFileUpload = (req: IncomingMessage) =>
+  /^(image\/|application\/(pdf|octet-stream))/.test(req.headers['content-type'] ?? '')
+
 /**
  * Запускает функции из api/ прямо в dev-сервере Vite.
  *
@@ -62,7 +66,7 @@ function localApi(): Plugin {
 
           await cached.handler(
             Object.assign(req, {
-              body: await readBody(req),
+              body: isFileUpload(req) ? undefined : await readBody(req),
               query: Object.fromEntries(url.searchParams),
             }),
             withHelpers(res)

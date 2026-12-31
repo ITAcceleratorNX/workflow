@@ -27,16 +27,20 @@ export function estateBody(req, res) {
   return body
 }
 
+export function sendEstateError(res, error) {
+  if (error instanceof EstateError) {
+    return json(res, error.status, { error: error.message, ...error.extra })
+  }
+  console.error("Ошибка CRM аренды", error)
+  return json(res, 500, { error: "Не удалось выполнить операцию" })
+}
+
 export async function sendEstate(res, work) {
   try {
     const payload = await work()
     return json(res, 200, payload)
   } catch (error) {
-    if (error instanceof EstateError) {
-      return json(res, error.status, { error: error.message, ...error.extra })
-    }
-    console.error("Ошибка CRM аренды", error)
-    return json(res, 500, { error: "Не удалось выполнить операцию" })
+    return sendEstateError(res, error)
   }
 }
 

@@ -1,0 +1,50 @@
+# Хранилище файлов CRM: Silo, поддерживаемый форк MinIO с тем же S3 API.
+# Официальный MinIO закрыт (репозиторий в архиве), а его бесплатная лицензия
+# запрещает рабочую среду. Код CRM говорит по обычному S3, поэтому сервер
+# можно заменить без правок в api/.
+#
+# Запуск:  cp .env.example .env  →  заполнить  →  docker compose up -d
+#
+# Порты открыты только на 127.0.0.1: файлы наружу отдаёт сервер CRM после
+# проверки сессии. Консоль с рабочего места - через SSH-туннель на 9001.
+
+name: tmk-storage
+
+services:
+  storage:
+    image: pgsty/silo:RELEASE.2026-12-26T00-00-00Z
+    command: server /data --console-address ":9001"
+    restart: unless-stopped
+    environment:
+      MINIO_ROOT_USER: ${STORAGE_ROOT_USER:?не задан STORAGE_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${STORAGE_ROOT_PASSWORD:?не задан STORAGE_ROOT_PASSWORD}
+    ports:
+      - "127.0.0.1:${STORAGE_PORT:-9000}:9000"
+      - "127.0.0.1:${STORAGE_CONSOLE_PORT:-9001}:9001"
+    volumes:
+      - data:/data
+    healthcheck:
+      test: ["CMD", "silo", "healthcheck", "ready"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  # Создаёт бакет и отдельный ключ для CRM, затем завершается. Повторный запуск безопасен.
+  init:
+    image: pgsty/silo:RELEASE.2026-12-26T00-00-00Z
+    depends_on:
+      storage:
+        condition: service_healthy
+    restart: "no"
+    environment:
+      STORAGE_ROOT_USER: ${STORAGE_ROOT_USER}
+      STORAGE_ROOT_PASSWORD: ${STORAGE_ROOT_PASSWORD}
+      STORAGE_BUCKET: ${STORAGE_BUCKET:-tmk-crm}
+      STORAGE_ACCESS_KEY: ${STORAGE_ACCESS_KEY:?не задан STORAGE_ACCESS_KEY}
+      STORAGE_SECRET_KEY: ${STORAGE_SECRET_KEY:?не задан STORAGE_SECRET_KEY}
+    volumes:
+      - ./init.sh:/init.sh:ro
+    entrypoint: ["/bin/sh", "/init.sh"]
+
+volumes:
+  data:

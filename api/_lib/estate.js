@@ -29,7 +29,7 @@ const CATALOG = new Set(BUILDINGS)
 
 const trimmed = (value) => String(value ?? "").trim()
 
-function requireId(value, label) {
+export function requireId(value, label) {
   const id = Number(value)
   if (!Number.isInteger(id) || id <= 0) throw new EstateError(`Не указан ${label}`)
   return id
@@ -123,6 +123,7 @@ function unitRow(row) {
     building_id: Number(row.building_id),
     name: row.name,
     area: areaFromDb(row.area),
+    photo_file_id: row.photo_file_id ? Number(row.photo_file_id) : null,
     created_at: row.created_at,
     updated_at: row.updated_at,
     archived_at: row.archived_at,
