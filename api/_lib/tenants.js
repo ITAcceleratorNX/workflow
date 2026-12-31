@@ -2,6 +2,7 @@
 
 import { db, ensureSchema } from "./db.js"
 import { EstateError, requireId } from "./estate.js"
+import { loadTenantOffices } from "./occupancy.js"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -82,13 +83,15 @@ export async function listTenants() {
   return rows.map(tenantRow).sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true }) || a.id - b.id)
 }
 
+/** Карточка вместе с офисами, которые арендатор занимает сейчас. */
 export async function getTenant(id) {
   const tenantId = requireId(id, "арендатор")
 
   await ensureSchema()
-  const [row] = await db()`SELECT * FROM pm_tenants WHERE id = ${tenantId} AND archived_at IS NULL`
+  const sql = db()
+  const [row] = await sql`SELECT * FROM pm_tenants WHERE id = ${tenantId} AND archived_at IS NULL`
   if (!row) throw new EstateError("Арендатор не найден", 404)
-  return tenantRow(row)
+  return { ...tenantRow(row), offices: await loadTenantOffices(sql, tenantId) }
 }
 
 /** Возвращает номер нового арендатора. */

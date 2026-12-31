@@ -5,13 +5,15 @@ import { Button } from "../../components/ui/button"
 import { cn } from "../../lib/utils"
 import { CrmError } from "../api"
 import { Toast, type ToastMessage } from "../components/Toast"
+import { ExpiredBadge } from "../estate/ExpiredBadge"
+import { areaText } from "../estate/area"
 import * as tenantsApi from "./api"
 import { phoneHref, phoneText } from "./phone"
 import { TenantForm } from "./TenantForm"
-import type { Tenant, TenantDraft } from "./types"
+import type { Tenant, TenantDetails, TenantDraft, TenantOffice } from "./types"
 
 export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => void }) {
-  const [tenant, setTenant] = useState<Tenant | null>(null)
+  const [tenant, setTenant] = useState<TenantDetails | null>(null)
   const [error, setError] = useState("")
   const [reload, setReload] = useState(0)
   /* Снимок на момент открытия формы: по его версии сервер заметит чужую правку */
@@ -90,6 +92,8 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
               {tenant.comment}
             </Detail>
           </dl>
+
+          <Offices offices={tenant.offices} />
         </div>
       )}
 
@@ -101,6 +105,40 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
         {toast && <Toast key={toast.id} toast={toast} onDismiss={() => setToast(null)} />}
       </div>
     </div>
+  )
+}
+
+function Offices({ offices }: { offices: TenantOffice[] }) {
+  return (
+    <section className="mt-6">
+      <h2 className="text-lg font-bold text-brand-900">Офисы</h2>
+      {offices.length === 0 ? (
+        <p className="mt-1 text-[14px] text-ink-muted">
+          Сейчас офисы не занимает. Назначить арендатора можно в карточке офиса.
+        </p>
+      ) : (
+        <ul className="card-base mt-3 divide-y divide-brand-50 overflow-hidden">
+          {offices.map((office) => (
+            <li key={office.id}>
+              <Link
+                to={`/crm/buildings/${office.building_id}?unit=${office.id}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50 focus-visible:outline-none sm:px-6"
+              >
+                <span className="min-w-0 flex-1 basis-48 break-words">
+                  <span className="block text-[15px] font-semibold text-brand-900">
+                    Офис {office.name} · {areaText(office.area)}
+                  </span>
+                  <span className="block text-[13px] text-ink-muted">
+                    {office.building_name}, {office.floor_name} этаж, блок {office.block_label}
+                  </span>
+                </span>
+                {office.expired && <ExpiredBadge />}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
   )
 }
 

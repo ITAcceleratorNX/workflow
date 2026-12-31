@@ -11,11 +11,15 @@ import * as api from "../api"
 import { areaInputValue, areaText, parseArea } from "./area"
 import * as estateApi from "./api"
 import { OfficeFrame } from "./OfficeFrame"
+import { TenantPicker } from "./TenantPicker"
 import { UnitPhoto } from "./UnitPhoto"
+import { UnitTenant } from "./UnitTenant"
 import type { EstateBlock, EstateBuilding, EstateFloor, EstateUnit } from "./types"
 
 type ViewMode = "chess" | "list"
-type PanelMode = "view" | "edit" | "split" | "merge"
+const ACTION_LINK = "text-[14px] font-semibold text-brand-700 disabled:cursor-not-allowed disabled:text-ink-soft"
+
+type PanelMode = "view" | "edit" | "split" | "merge" | "assign"
 
 /** Офис вместе с этажом и блоком, в которых он находится. */
 function findUnit(building: EstateBuilding, unitId: number) {
@@ -214,8 +218,9 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
       setPanel("view")
       setMergeIds([])
     } catch (cause) {
-      const message = cause instanceof Error ? cause.message : "Не удалось сохранить"
-      setError(message)
+      setError(
+        cause instanceof api.CrmError ? cause.message : "Не удалось сохранить. Проверьте соединение и попробуйте снова"
+      )
       if (cause instanceof api.CrmError && cause.status === 409) await load()
     } finally {
       setBusy(false)
@@ -412,9 +417,23 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
                 />
               )
             }
-            onPanel={setPanel}
+            onPanel={(mode) => {
+              setPanel(mode)
+              setError("")
+            }}
             onMergeIds={setMergeIds}
             onClose={closeUnit}
+            onSignOut={onSignOut}
+            onAssign={(tenantId) =>
+              selected &&
+              run(
+                () => estateApi.assignTenant(selected.id, tenantId).then((data) => data.building),
+                "Арендатор назначен"
+              )
+            }
+            onRelease={(leaseId) =>
+              run(() => estateApi.releaseUnit(leaseId).then((data) => data.building), "Офис освобождён")
+            }
             onSave={(draft) =>
               selected &&
               run(
@@ -569,6 +588,9 @@ function OfficePanel({
   onPanel,
   onMergeIds,
   onClose,
+  onSignOut,
+  onAssign,
+  onRelease,
   onSave,
   onSplit,
   onMerge,
@@ -586,6 +608,9 @@ function OfficePanel({
   onPanel: (mode: PanelMode) => void
   onMergeIds: (ids: number[]) => void
   onClose: () => void
+  onSignOut: () => void
+  onAssign: (tenantId: number) => void
+  onRelease: (leaseId: number) => void
   onSave: (draft: { name: string; area: string }) => void
   onSplit: (rows: Array<{ name: string; area: string }>) => void
   onMerge: (name: string) => void
@@ -611,6 +636,9 @@ function OfficePanel({
     )
   }
 
+  /* Пока выбирали арендатора, офис могли занять в другой вкладке: показываем, кто его занял */
+  const mode = panel === "assign" && unit.lease ? "view" : panel
+  const occupied = unit.lease !== null
   const splitSum = splitRows.reduce((sum, row) => sum + (parseArea(row.area) ?? 0), 0)
   const mergeArea = units.filter((item) => mergeIds.includes(item.id)).reduce((sum, item) => sum + item.area, 0)
 
@@ -618,7 +646,7 @@ function OfficePanel({
     <OfficeFrame
       label={`Офис ${unit.name}`}
       overlay={overlay}
-      onDismiss={panel === "view" ? onClose : undefined}
+      onDismiss={mode === "view" ? onClose : undefined}
     >
       <div className="flex items-start justify-between gap-3">
         <div>
@@ -638,19 +666,28 @@ function OfficePanel({
         </button>
       </div>
 
-      {panel === "view" && photo}
+      {mode === "view" && photo}
 
-      {panel === "view" && (
+      {mode === "view" && (
+        <UnitTenant unit={unit} busy={busy} onChoose={() => onPanel("assign")} onRelease={onRelease} />
+      )}
+
+      {mode === "assign" && (
+        <TenantPicker busy={busy} onAssign={onAssign} onCancel={() => onPanel("view")} onSignOut={onSignOut} />
+      )}
+
+      {mode === "view" && (
         <div className="mt-4 flex flex-col items-start gap-2">
-          <button type="button" className="text-[14px] font-semibold text-brand-700" onClick={() => onPanel("edit")}>
+          <button type="button" className={ACTION_LINK} onClick={() => onPanel("edit")}>
             Изменить
           </button>
-          <button type="button" className="text-[14px] font-semibold text-brand-700" onClick={() => onPanel("split")}>
+          <button type="button" className={ACTION_LINK} disabled={occupied} onClick={() => onPanel("split")}>
             Разделить
           </button>
           <button
             type="button"
-            className="text-[14px] font-semibold text-brand-700"
+            className={ACTION_LINK}
+            disabled={occupied}
             onClick={() => {
               onMergeIds([unit.id])
               onPanel("merge")
@@ -658,13 +695,18 @@ function OfficePanel({
           >
             Объединить
           </button>
-          <button type="button" className="text-[14px] font-semibold text-brand-700" onClick={() => setConfirm("archive")}>
+          <button type="button" className={ACTION_LINK} disabled={occupied} onClick={() => setConfirm("archive")}>
             В архив
           </button>
+          {occupied && (
+            <p className="text-[12px] text-ink-muted">
+              Чтобы разделить, объединить или убрать офис в архив, сначала освободите его.
+            </p>
+          )}
         </div>
       )}
 
-      {panel === "edit" && (
+      {mode === "edit" && (
         <div className="mt-4 space-y-2">
           <input className={cn(INPUT_BASE, INPUT_HEIGHT, borderFor(false))} value={name} onChange={(e) => setName(e.target.value)} />
           <input className={cn(INPUT_BASE, INPUT_HEIGHT, borderFor(false))} value={area} onChange={(e) => setArea(e.target.value)} />
@@ -679,7 +721,7 @@ function OfficePanel({
         </div>
       )}
 
-      {panel === "split" && (
+      {mode === "split" && (
         <div className="mt-4 space-y-2">
           {splitRows.map((row, index) => (
             <div key={index} className="grid grid-cols-2 gap-2">
@@ -722,20 +764,24 @@ function OfficePanel({
         </div>
       )}
 
-      {panel === "merge" && (
+      {mode === "merge" && (
         <div className="mt-4 space-y-2">
           {block.units.map((item) => (
             <label key={item.id} className="flex items-center gap-2 text-[14px]">
               <input
                 type="checkbox"
                 checked={mergeIds.includes(item.id)}
+                disabled={item.lease !== null}
                 onChange={(event) =>
                   onMergeIds(
                     event.target.checked ? [...mergeIds, item.id] : mergeIds.filter((id) => id !== item.id)
                   )
                 }
               />
-              Офис {item.name} · {areaText(item.area)}
+              <span className={cn(item.lease && "text-ink-soft")}>
+                Офис {item.name} · {areaText(item.area)}
+                {item.lease && " · занят"}
+              </span>
             </label>
           ))}
           <input
@@ -756,7 +802,7 @@ function OfficePanel({
         </div>
       )}
 
-      {confirm && (
+      {confirm && confirm === (mode === "view" ? "archive" : mode) && (
         <div className="mt-4 rounded-xl bg-brand-50 p-3 text-[13px]">
           {confirm === "archive" && (
             <p>

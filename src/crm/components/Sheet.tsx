@@ -1,4 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react"
+import { createPortal } from "react-dom"
 
 interface SheetProps {
   label: string
@@ -7,7 +8,10 @@ interface SheetProps {
   children: ReactNode
 }
 
-/** Окно поверх страницы: снизу на телефоне, по центру на экранах шире. */
+/**
+ * Окно поверх страницы: снизу на телефоне, по центру на экранах шире.
+ * Портал нужен, чтобы окно из закреплённой колонки не ушло под шапку.
+ */
 export function Sheet({ label, onDismiss, children }: SheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null)
 
@@ -32,7 +36,7 @@ export function Sheet({ label, onDismiss, children }: SheetProps) {
     return () => document.removeEventListener("keydown", onKeyDown)
   }, [onDismiss])
 
-  return (
+  return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-brand-900/50 backdrop-blur-sm sm:items-center sm:p-4"
       onClick={(event) => {
@@ -49,6 +53,7 @@ export function Sheet({ label, onDismiss, children }: SheetProps) {
       >
         {children}
       </div>
-    </div>
+    </div>,
+    document.body
   )
 }

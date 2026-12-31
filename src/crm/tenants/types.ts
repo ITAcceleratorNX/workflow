@@ -12,6 +12,22 @@ export interface Tenant {
   updated_at: string
 }
 
+/** Офис, который арендатор занимает сейчас. Площадь в сотых долях м². */
+export interface TenantOffice {
+  id: number
+  name: string
+  area: number
+  building_id: number
+  building_name: string
+  floor_name: string
+  block_label: string
+  expired: boolean
+}
+
+export interface TenantDetails extends Tenant {
+  offices: TenantOffice[]
+}
+
 /** Поля формы. Пустая строка означает «не указано». */
 export interface TenantDraft {
   name: string

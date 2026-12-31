@@ -73,6 +73,12 @@ export const archiveUnit = (id: number, revision: number) =>
 export const splitUnit = (id: number, revision: number, units: Array<{ name: string; area: string }>) =>
   mutate<{ building: EstateBuilding }>("/api/crm/units", "POST", { action: "split", id, revision, units })
 
+export const assignTenant = (unitId: number, tenantId: number) =>
+  mutate<{ building: EstateBuilding }>("/api/crm/leases", "POST", { unit_id: unitId, tenant_id: tenantId })
+
+export const releaseUnit = (leaseId: number) =>
+  mutate<{ building: EstateBuilding }>("/api/crm/leases", "POST", { action: "release", id: leaseId })
+
 /** Адрес файла CRM. Открывается только с действующей сессией. */
 export const fileUrl = (id: number) => `/api/crm/files?id=${id}`
 

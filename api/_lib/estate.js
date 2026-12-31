@@ -7,6 +7,7 @@
  */
 
 import { db, ensureSchema } from "./db.js"
+import { loadLeases } from "./occupancy.js"
 import { BUILDINGS } from "../../shared/crm.js"
 import {
   areaFromDb,
@@ -128,6 +129,24 @@ function unitRow(row) {
     updated_at: row.updated_at,
     archived_at: row.archived_at,
     successors: row.successors ?? [],
+  }
+}
+
+/** Офисы вместе с действующей арендой: lease = null, если офис свободен. */
+async function unitCards(sql, rows) {
+  const leases = await loadLeases(
+    sql,
+    rows.map((row) => Number(row.id))
+  )
+  return rows.map((row) => ({ ...unitRow(row), lease: leases.get(Number(row.id)) ?? null }))
+}
+
+/** Проверять после блокировки строк: иначе арендатора успеют назначить в другой вкладке. */
+export async function assertUnitsFree(sql, units) {
+  const cards = await unitCards(sql, units)
+  const busy = cards.find((unit) => unit.lease)
+  if (busy) {
+    throw new EstateError(`Офис ${busy.name} занят: ${busy.lease.tenant.name}. Сначала освободите его`, 409)
   }
 }
 
@@ -361,10 +380,10 @@ export async function getBuilding(id) {
     )
 
     const unitsByBlock = new Map()
-    for (const row of units) {
-      const list = unitsByBlock.get(Number(row.block_id)) ?? []
-      list.push(unitRow(row))
-      unitsByBlock.set(Number(row.block_id), list)
+    for (const unit of await unitCards(sql, units)) {
+      const list = unitsByBlock.get(unit.block_id) ?? []
+      list.push(unit)
+      unitsByBlock.set(unit.block_id, list)
     }
     for (const list of unitsByBlock.values()) {
       list.sort((a, b) => compareOfficeNames(a.name, b.name))
@@ -411,9 +430,10 @@ export async function getBuilding(id) {
       allocated_area: allocated,
       remainder_area: mapped.rentable_area - allocated,
       floors: floorCards,
-      archived_units: archived.map((row) =>
-        unitRow({ ...row, successors: successors.get(Number(row.id)) ?? [] })
-      ),
+      archived_units: archived.map((row) => ({
+        ...unitRow({ ...row, successors: successors.get(Number(row.id)) ?? [] }),
+        lease: null,
+      })),
     }
   })
 }
@@ -820,6 +840,7 @@ export async function archiveUnit(input) {
       await lockBlock(tx, peek.block_id)
       const [unit] = await tx`SELECT * FROM pm_units WHERE id = ${id} FOR UPDATE`
       if (!unit || unit.archived_at) throw new EstateError("Офис не найден", 404)
+      await assertUnitsFree(tx, [unit])
 
       await tx`UPDATE pm_units SET archived_at = now(), updated_at = now() WHERE id = ${id}`
       await recordOperation(
@@ -850,6 +871,7 @@ export async function splitUnit(input) {
       await lockBlock(tx, peek.block_id)
       const [unit] = await tx`SELECT * FROM pm_units WHERE id = ${id} FOR UPDATE`
       if (!unit || unit.archived_at) throw new EstateError("Офис не найден", 404)
+      await assertUnitsFree(tx, [unit])
 
       const original = areaFromDb(unit.area)
       const prepared = drafts.map((row, index) => ({
@@ -932,6 +954,7 @@ export async function mergeUnits(input) {
       if (units.length !== ids.length || units.some((unit) => unit.archived_at)) {
         throw new EstateError("Можно объединить только активные офисы")
       }
+      await assertUnitsFree(tx, units)
       await assertUnitNameFree(
         tx,
         units[0].floor_id,
@@ -1018,9 +1041,9 @@ export async function getUnit(id) {
   return withSchema(async (sql) => {
     const [unit] = await sql`SELECT * FROM pm_units WHERE id = ${unitId}`
     if (!unit) throw new EstateError("Офис не найден", 404)
-    if (!unit.archived_at) return unitRow(unit)
-    const successors = await loadSuccessors(sql, [unitId])
-    return unitRow({ ...unit, successors: successors.get(unitId) ?? [] })
+    const successors = unit.archived_at ? await loadSuccessors(sql, [unitId]) : new Map()
+    const [card] = await unitCards(sql, [{ ...unit, successors: successors.get(unitId) ?? [] }])
+    return card
   })
 }
 
@@ -1043,7 +1066,7 @@ export async function listUnits(query) {
             AND (${blockId}::bigint IS NULL OR block_id = ${blockId})
             AND (${buildingId}::bigint IS NULL OR building_id = ${buildingId})
         `
-    return rows.map(unitRow).sort((a, b) => compareOfficeNames(a.name, b.name))
+    return (await unitCards(sql, rows)).sort((a, b) => compareOfficeNames(a.name, b.name))
   })
 }
 

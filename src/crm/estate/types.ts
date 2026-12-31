@@ -14,6 +14,23 @@ export interface EstateBuildingCard {
   remainder_area: number
 }
 
+export interface UnitContract {
+  id: number
+  number: string
+  ends_on: string | null
+  ended: boolean
+}
+
+/** Действующая аренда офиса. */
+export interface UnitLease {
+  id: number
+  tenant: { id: number; name: string }
+  /** Договоры этого арендатора по этому офису, сначала самые поздние. */
+  contracts: UnitContract[]
+  /** Договоры были, но все закончились. Офис при этом остаётся занятым. */
+  expired: boolean
+}
+
 export interface EstateUnit {
   id: number
   block_id: number
@@ -23,6 +40,8 @@ export interface EstateUnit {
   area: number
   /** Номер файла с фото, см. fileUrl. */
   photo_file_id: number | null
+  /** null - офис свободен. */
+  lease: UnitLease | null
   created_at: string
   updated_at: string
   archived_at: string | null

@@ -282,8 +282,8 @@ const SCHEMA_SQL = `
     created_at     timestamptz NOT NULL DEFAULT now()
   );
 
-  -- Этап 2: арендаторы и договоры. pm_leases пока пустая, её никто не читает.
-  -- Один офис сможет хранить все периоды аренды через pm_leases.unit_id.
+  -- Этап 2: арендаторы и договоры. Строка pm_leases - период, когда арендатор
+  -- занимает офис. Сроки хранятся в договорах, starts_on и ends_on здесь пустые.
   CREATE TABLE IF NOT EXISTS pm_tenants (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     name           text        NOT NULL,
@@ -315,6 +315,34 @@ const SCHEMA_SQL = `
   );
 
   CREATE INDEX IF NOT EXISTS pm_leases_unit_idx ON pm_leases (unit_id);
+  ALTER TABLE pm_leases ADD COLUMN IF NOT EXISTS released_at timestamptz;
+
+  -- У офиса один действующий арендатор
+  CREATE UNIQUE INDEX IF NOT EXISTS pm_leases_active_unit_uidx
+    ON pm_leases (unit_id)
+    WHERE status = 'active';
+  CREATE INDEX IF NOT EXISTS pm_leases_active_tenant_idx
+    ON pm_leases (tenant_id)
+    WHERE status = 'active';
+
+  -- Договор относится к одному или нескольким офисам арендатора
+  CREATE TABLE IF NOT EXISTS pm_contracts (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    tenant_id      bigint      NOT NULL REFERENCES pm_tenants (id),
+    number         text        NOT NULL,
+    starts_on      date,
+    ends_on        date,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    updated_at     timestamptz NOT NULL DEFAULT now()
+  );
+
+  CREATE TABLE IF NOT EXISTS pm_contract_units (
+    contract_id    bigint      NOT NULL REFERENCES pm_contracts (id),
+    unit_id        bigint      NOT NULL REFERENCES pm_units (id),
+    PRIMARY KEY (contract_id, unit_id)
+  );
+
+  CREATE INDEX IF NOT EXISTS pm_contract_units_unit_idx ON pm_contract_units (unit_id);
 
   -- Файлы CRM. Содержимое лежит в S3-хранилище под object_key, здесь только описание.
   CREATE TABLE IF NOT EXISTS pm_files (
