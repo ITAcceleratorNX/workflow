@@ -19,6 +19,7 @@
  */
 
 import { createSiteLead } from "./_lib/leads.js"
+import { clientIp } from "./_lib/http.js"
 import { isDatabaseConfigured } from "./_lib/db.js"
 import { AD_PARAMS, officeFormatFromSource } from "../shared/crm.js"
 
@@ -261,10 +262,7 @@ export default async function handler(req, res) {
   if (clean(body.website, 100)) return res.status(200).json({ ok: true })
   if (Number(body.elapsedMs) < MIN_FILL_MS) return res.status(200).json({ ok: true })
 
-  const ip =
-    (req.headers["x-forwarded-for"] || "").split(",")[0].trim() ||
-    req.socket?.remoteAddress ||
-    "unknown"
+  const ip = clientIp(req)
 
   if (isRateLimited(ip)) {
     return res.status(429).json({ error: "Слишком много заявок подряд. Попробуйте через минуту" })
