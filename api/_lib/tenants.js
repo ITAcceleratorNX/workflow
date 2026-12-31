@@ -1,8 +1,8 @@
 /** Арендаторы: список, карточка, создание и правка. */
 
 import { db, ensureSchema } from "./db.js"
-import { EstateError, requireId } from "./estate.js"
-import { loadTenantOffices } from "./occupancy.js"
+import { EstateError, readText, requireId } from "./estate.js"
+import { loadTenantContracts, loadTenantOffices } from "./occupancy.js"
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -19,13 +19,6 @@ function tenantRow(row) {
     created_at: row.created_at,
     updated_at: row.updated_at,
   }
-}
-
-/** Слишком длинный текст отклоняем: обрезать молча значит потерять часть введённого. */
-function readText(value, label, max) {
-  const text = String(value ?? "").trim()
-  if (text.length > max) throw new EstateError(`${label}: не больше ${max} символов`)
-  return text || null
 }
 
 function readBin(value) {
@@ -83,7 +76,7 @@ export async function listTenants() {
   return rows.map(tenantRow).sort((a, b) => a.name.localeCompare(b.name, "ru", { numeric: true }) || a.id - b.id)
 }
 
-/** Карточка вместе с офисами, которые арендатор занимает сейчас. */
+/** Карточка вместе с договорами и офисами, которые арендатор занимает сейчас. */
 export async function getTenant(id) {
   const tenantId = requireId(id, "арендатор")
 
@@ -91,7 +84,11 @@ export async function getTenant(id) {
   const sql = db()
   const [row] = await sql`SELECT * FROM pm_tenants WHERE id = ${tenantId} AND archived_at IS NULL`
   if (!row) throw new EstateError("Арендатор не найден", 404)
-  return { ...tenantRow(row), offices: await loadTenantOffices(sql, tenantId) }
+  return {
+    ...tenantRow(row),
+    offices: await loadTenantOffices(sql, tenantId),
+    contracts: await loadTenantContracts(sql, tenantId),
+  }
 }
 
 /** Возвращает номер нового арендатора. */

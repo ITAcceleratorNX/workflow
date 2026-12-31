@@ -36,6 +36,13 @@ export function requireId(value, label) {
   return id
 }
 
+/** Слишком длинный текст отклоняем: обрезать молча значит потерять часть введённого. */
+export function readText(value, label, max) {
+  const text = trimmed(value)
+  if (text.length > max) throw new EstateError(`${label}: не больше ${max} символов`)
+  return text || null
+}
+
 function requireText(value, label, max = 120) {
   const text = trimmed(value).slice(0, max)
   if (!text) throw new EstateError(`Укажите ${label}`)

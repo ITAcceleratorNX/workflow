@@ -1,10 +1,13 @@
-import { useEffect, useState, type ReactNode } from "react"
-import { Link } from "react-router-dom"
-import { Pencil } from "lucide-react"
+import { useEffect, useState } from "react"
+import { Link, useNavigate } from "react-router-dom"
+import { Pencil, Plus } from "lucide-react"
 import { Button } from "../../components/ui/button"
-import { cn } from "../../lib/utils"
 import { CrmError } from "../api"
+import { Detail } from "../components/Detail"
 import { Toast, type ToastMessage } from "../components/Toast"
+import { ContractForm } from "../contracts/ContractForm"
+import { periodText } from "../contracts/period"
+import type { ContractSummary } from "../contracts/types"
 import { ExpiredBadge } from "../estate/ExpiredBadge"
 import { areaText } from "../estate/area"
 import * as tenantsApi from "./api"
@@ -18,7 +21,9 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
   const [reload, setReload] = useState(0)
   /* Снимок на момент открытия формы: по его версии сервер заметит чужую правку */
   const [editing, setEditing] = useState<Tenant | null>(null)
+  const [addingContract, setAddingContract] = useState(false)
   const [toast, setToast] = useState<ToastMessage | null>(null)
+  const navigate = useNavigate()
 
   useEffect(() => {
     let active = true
@@ -94,6 +99,11 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
           </dl>
 
           <Offices offices={tenant.offices} />
+          <Contracts
+            contracts={tenant.contracts}
+            /* Договор всегда относится к офису, поэтому без офиса добавлять нечего */
+            onAdd={tenant.offices.length > 0 ? () => setAddingContract(true) : undefined}
+          />
         </div>
       )}
 
@@ -101,10 +111,57 @@ export function TenantCard({ id, onSignOut }: { id: number; onSignOut: () => voi
         <TenantForm tenant={editing} onSubmit={(draft) => save(editing, draft)} onClose={() => setEditing(null)} />
       )}
 
+      {addingContract && (
+        <ContractForm
+          tenantId={id}
+          onSaved={(contract) => navigate(`/crm/contracts/${contract.id}`)}
+          onClose={() => setAddingContract(false)}
+          onSignOut={onSignOut}
+        />
+      )}
+
       <div className="pointer-events-none fixed inset-x-4 bottom-4 z-[60] mx-auto flex max-w-md flex-col gap-2 sm:inset-x-auto sm:right-6">
         {toast && <Toast key={toast.id} toast={toast} onDismiss={() => setToast(null)} />}
       </div>
     </div>
+  )
+}
+
+function Contracts({ contracts, onAdd }: { contracts: ContractSummary[]; onAdd?: () => void }) {
+  return (
+    <section className="mt-6">
+      <h2 className="text-lg font-bold text-brand-900">Договоры</h2>
+      {contracts.length === 0 ? (
+        <p className="mt-1 text-[14px] text-ink-muted">
+          {onAdd ? "Договоров пока нет." : "Договоров пока нет. Добавить договор можно, когда арендатор займёт офис."}
+        </p>
+      ) : (
+        <ul className="card-base mt-3 divide-y divide-brand-50 overflow-hidden">
+          {contracts.map((contract) => (
+            <li key={contract.id}>
+              <Link
+                to={`/crm/contracts/${contract.id}`}
+                className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 transition-colors hover:bg-brand-50/60 focus-visible:bg-brand-50 focus-visible:outline-none sm:px-6"
+              >
+                <span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
+                  <span className="block text-[15px] font-semibold text-brand-900">Договор № {contract.number}</span>
+                  <span className="block text-[13px] text-ink-muted">
+                    {contract.offices.length === 1 ? "Офис" : "Офисы"} {contract.offices.join(", ")} · {periodText(contract)}
+                  </span>
+                </span>
+                {contract.ended && <ExpiredBadge />}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      )}
+      {onAdd && (
+        <Button variant="outline" size="sm" className="mt-3" onClick={onAdd}>
+          <Plus className="h-4 w-4" />
+          Добавить договор
+        </Button>
+      )}
+    </section>
   )
 }
 
@@ -139,16 +196,5 @@ function Offices({ offices }: { offices: TenantOffice[] }) {
         </ul>
       )}
     </section>
-  )
-}
-
-function Detail({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
-  return (
-    <div className={cn("min-w-0", className)}>
-      <dt className="text-[12px] text-ink-soft">{label}</dt>
-      <dd className={cn("mt-0.5 break-words text-[15px]", children ? "font-medium text-brand-900" : "text-ink-soft")}>
-        {children || "Не указано"}
-      </dd>
-    </div>
   )
 }

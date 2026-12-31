@@ -336,6 +336,9 @@ const SCHEMA_SQL = `
     updated_at     timestamptz NOT NULL DEFAULT now()
   );
 
+  ALTER TABLE pm_contracts ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
+  CREATE INDEX IF NOT EXISTS pm_contracts_tenant_idx ON pm_contracts (tenant_id);
+
   CREATE TABLE IF NOT EXISTS pm_contract_units (
     contract_id    bigint      NOT NULL REFERENCES pm_contracts (id),
     unit_id        bigint      NOT NULL REFERENCES pm_units (id),
@@ -355,6 +358,19 @@ const SCHEMA_SQL = `
   );
 
   ALTER TABLE pm_units ADD COLUMN IF NOT EXISTS photo_file_id bigint REFERENCES pm_files (id);
+
+  -- Документ договора: либо PDF из pm_files, либо ссылка
+  CREATE TABLE IF NOT EXISTS pm_contract_documents (
+    id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+    contract_id    bigint      NOT NULL REFERENCES pm_contracts (id),
+    name           text        NOT NULL,
+    file_id        bigint      REFERENCES pm_files (id),
+    url            text,
+    created_at     timestamptz NOT NULL DEFAULT now(),
+    CHECK ((file_id IS NULL) <> (url IS NULL))
+  );
+
+  CREATE INDEX IF NOT EXISTS pm_contract_documents_contract_idx ON pm_contract_documents (contract_id);
 `
 
 /**

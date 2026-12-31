@@ -1,18 +1,29 @@
 import { NavLink, useLocation } from "react-router-dom"
-import { Building2, Inbox, Kanban, LogOut, Archive, Menu, Users, X } from "lucide-react"
+import { Building2, Inbox, Kanban, LogOut, Archive, Menu, Users, X, type LucideIcon } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { cn } from "../../lib/utils"
 
-const SALES = [
+interface NavItem {
+  to: string
+  label: string
+  icon: LucideIcon
+  end: boolean
+  /** Адрес без своего пункта меню: подсвечивает этот раздел. */
+  related?: string
+}
+
+const SALES: NavItem[] = [
   { to: "/crm", label: "Заявки", icon: Inbox, end: true },
   { to: "/crm/board", label: "Доска", icon: Kanban, end: false },
   { to: "/crm/archive", label: "Архив", icon: Archive, end: false },
 ]
 
-const ESTATE = [
+const ESTATE: NavItem[] = [
   { to: "/crm/buildings", label: "Бизнес-центры", icon: Building2, end: false },
-  { to: "/crm/tenants", label: "Арендаторы", icon: Users, end: false },
+  { to: "/crm/tenants", label: "Арендаторы", icon: Users, end: false, related: "/crm/contracts" },
 ]
+
+const isRelated = (item: NavItem, path: string) => Boolean(item.related && path.startsWith(item.related))
 
 function NavGroup({
   title,
@@ -20,9 +31,11 @@ function NavGroup({
   onNavigate,
 }: {
   title: string
-  items: typeof SALES
+  items: NavItem[]
   onNavigate: () => void
 }) {
+  const { pathname } = useLocation()
+
   return (
     <div>
       <p className="px-3 text-[11px] font-semibold uppercase tracking-[0.14em] text-ink-soft">{title}</p>
@@ -36,7 +49,7 @@ function NavGroup({
             className={({ isActive }) =>
               cn(
                 "flex items-center gap-2 rounded-xl px-3 py-2 text-[14px] font-medium transition-colors",
-                isActive ? "bg-brand-50 text-brand-800" : "text-ink-muted hover:bg-brand-50 hover:text-brand-800"
+                isActive || isRelated(item, pathname) ? "bg-brand-50 text-brand-800" : "text-ink-muted hover:bg-brand-50 hover:text-brand-800"
               )
             }
           >
@@ -106,7 +119,8 @@ export function CrmShell({ onSignOut, children }: { onSignOut: () => void; child
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <p className="truncate text-[13px] font-medium text-ink-muted lg:hidden">
-            {ESTATE.find((item) => location.pathname.startsWith(item.to))?.label ?? "Продажи"}
+            {ESTATE.find((item) => location.pathname.startsWith(item.to) || isRelated(item, location.pathname))?.label ??
+              "Продажи"}
           </p>
           <button
             type="button"

@@ -22,7 +22,7 @@ const JPEG_SIGNATURE = Buffer.from([0xff, 0xd8, 0xff])
 const startsWith = (buffer, signature) => buffer.subarray(0, signature.length).equals(signature)
 
 /** Недоступное хранилище - понятный ответ менеджеру и подробности в лог. */
-async function withStorage(work) {
+export async function withStorage(work) {
   try {
     return await work()
   } catch (error) {
@@ -32,7 +32,7 @@ async function withStorage(work) {
 }
 
 /** Лишний файл в хранилище никому не мешает, поэтому сбой удаления не ошибка для менеджера. */
-async function discard(key) {
+export async function discard(key) {
   try {
     await deleteObject(key)
   } catch (error) {
@@ -45,7 +45,7 @@ async function discard(key) {
  * дочитываем впустую: оборванное соединение браузер показал бы как сбой сети,
  * а не как наше сообщение о размере.
  */
-function readUpload(req, maxBytes, tooLargeMessage) {
+export function readUpload(req, maxBytes, tooLargeMessage) {
   return new Promise((resolve, reject) => {
     const tooLarge = () => new EstateError(tooLargeMessage, 413)
     const aborted = () => new EstateError("Загрузка прервана")
@@ -161,11 +161,19 @@ export async function openFile(idInput) {
   const id = requireId(idInput, "файл")
 
   await ensureSchema()
-  const [file] = await db()`SELECT * FROM pm_files WHERE id = ${id}`
+  const [file] = await db()`
+    SELECT f.*, d.name FROM pm_files f LEFT JOIN pm_contract_documents d ON d.file_id = f.id WHERE f.id = ${id}
+  `
   if (!file) throw new EstateError("Файл не найден", 404)
 
   const body = await withStorage(() => getObject(file.object_key))
   if (!body) throw new EstateError("Файл не найден", 404)
 
-  return { body, contentType: file.content_type, size: Number(file.size_bytes) }
+  return {
+    body,
+    contentType: file.content_type,
+    size: Number(file.size_bytes),
+    /** Имя есть только у документов договора. */
+    name: file.name,
+  }
 }

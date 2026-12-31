@@ -669,7 +669,13 @@ function OfficePanel({
       {mode === "view" && photo}
 
       {mode === "view" && (
-        <UnitTenant unit={unit} busy={busy} onChoose={() => onPanel("assign")} onRelease={onRelease} />
+        <UnitTenant
+          unit={unit}
+          busy={busy}
+          onChoose={() => onPanel("assign")}
+          onRelease={onRelease}
+          onSignOut={onSignOut}
+        />
       )}
 
       {mode === "assign" && (

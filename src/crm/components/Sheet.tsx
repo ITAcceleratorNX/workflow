@@ -8,6 +8,10 @@ interface SheetProps {
   children: ReactNode
 }
 
+/** Открытые окна, верхнее - последнее: форма договора открывается поверх карточки офиса. */
+const openSheets: HTMLElement[] = []
+let pageOverflow = ""
+
 /**
  * Окно поверх страницы: снизу на телефоне, по центру на экранах шире.
  * Портал нужен, чтобы окно из закреплённой колонки не ушло под шапку.
@@ -16,13 +20,20 @@ export function Sheet({ label, onDismiss, children }: SheetProps) {
   const sheetRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
+    const sheet = sheetRef.current
+    if (!sheet) return
     const opener = document.activeElement
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
-    sheetRef.current?.focus({ preventScroll: true })
+    if (openSheets.length === 0) {
+      pageOverflow = document.body.style.overflow
+      document.body.style.overflow = "hidden"
+    }
+    openSheets.push(sheet)
+    sheet.focus({ preventScroll: true })
 
     return () => {
-      document.body.style.overflow = previousOverflow
+      openSheets.splice(openSheets.indexOf(sheet), 1)
+      /* Прокрутку возвращает последнее окно: при уходе со страницы они закрываются в любом порядке */
+      if (openSheets.length === 0) document.body.style.overflow = pageOverflow
       if (opener instanceof HTMLElement) opener.focus({ preventScroll: true })
     }
   }, [])
@@ -30,7 +41,10 @@ export function Sheet({ label, onDismiss, children }: SheetProps) {
   useEffect(() => {
     if (!onDismiss) return
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === "Escape") onDismiss()
+      if (event.key !== "Escape" || event.defaultPrevented || openSheets.at(-1) !== sheetRef.current) return
+      /* Одно нажатие закрывает одно окно */
+      event.preventDefault()
+      onDismiss()
     }
     document.addEventListener("keydown", onKeyDown)
     return () => document.removeEventListener("keydown", onKeyDown)

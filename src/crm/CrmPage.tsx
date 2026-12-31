@@ -6,6 +6,7 @@ import { LoginScreen } from "./components/LoginScreen"
 import { LeadsScreen } from "./components/LeadsScreen"
 import { BoardScreen } from "./components/BoardScreen"
 import { CrmShell } from "./components/CrmShell"
+import { ContractCard } from "./contracts/ContractCard"
 import { BuildingsScreen } from "./estate/BuildingsScreen"
 import { BuildingWorkspace } from "./estate/BuildingWorkspace"
 import { TenantCard } from "./tenants/TenantCard"
@@ -90,6 +91,8 @@ function CrmScreen({ path, onSignOut }: { path: string; onSignOut: () => void })
   if (path === "/crm/tenants") return <TenantsScreen onSignOut={onSignOut} />
   const tenantId = /^\/crm\/tenants\/(\d+)$/.exec(path)?.[1]
   if (tenantId) return <TenantCard key={tenantId} id={Number(tenantId)} onSignOut={onSignOut} />
+  const contractId = /^\/crm\/contracts\/(\d+)$/.exec(path)?.[1]
+  if (contractId) return <ContractCard key={contractId} id={Number(contractId)} onSignOut={onSignOut} />
   return <Navigate to="/crm" replace />
 }
 

@@ -133,7 +133,7 @@ Railway. Берите строку с пулером — функции Vercel �
 Откат модуля аренды без потери заявок:
 
 ```sql
-DROP TABLE IF EXISTS pm_contract_units, pm_contracts, pm_leases, pm_tenants, pm_idempotency,
+DROP TABLE IF EXISTS pm_contract_documents, pm_contract_units, pm_contracts, pm_leases, pm_tenants, pm_idempotency,
   pm_operation_units, pm_operations, pm_units, pm_files, pm_blocks, pm_floors, pm_buildings;
 ```
 
@@ -147,7 +147,7 @@ DROP TABLE IF EXISTS pm_contract_units, pm_contracts, pm_leases, pm_tenants, pm_
 
 ### Файлы
 
-Фото офисов лежат в S3-хранилище, а в таблице `pm_files` - только их описание.
+Фото офисов и PDF договоров лежат в S3-хранилище, а в таблице `pm_files` - только их описание.
 Хранилище запускается в Docker: [deploy/storage/compose.yml](deploy/storage/compose.yml).
 Это Silo, поддерживаемый форк MinIO. Код работает по обычному протоколу S3,
 поэтому сервер можно заменить, поменяв переменные и скопировав файлы.
@@ -175,13 +175,15 @@ docker compose up -d
 сессии. Без хранилища CRM работает, недоступны только файлы.
 
 Фото принимаются в JPG и PNG до 10 МБ, сервер сохраняет их в WebP до 1600 px.
-В nginx для `/api/crm/files` нужен `client_max_body_size` не меньше 11 МБ: по
-умолчанию он 1 МБ, и большие фото не дойдут до приложения.
+Документы договоров - PDF до 20 МБ, они хранятся без изменений.
+В nginx для `/api/crm/files` нужен `client_max_body_size` не меньше 21 МБ: по
+умолчанию он 1 МБ, и большие файлы не дойдут до приложения.
 
 Проверка на тестовой базе:
 
 ```bash
 node scripts/files-acceptance.mjs
+node scripts/contracts-acceptance.mjs
 ```
 
 ### Справочники

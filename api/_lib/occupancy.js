@@ -8,8 +8,11 @@
 
 import { areaFromDb, compareOfficeNames } from "../../shared/area.js"
 
-/** Сроки истекают по дате Алматы, а не по времени сервера. */
-const today = (sql) => sql`(now() AT TIME ZONE 'Asia/Almaty')::date`
+/**
+ * Закончился ли договор c. Последний день ещё действует, договор без срока не
+ * заканчивается. Дата берётся по Алматы, а не по времени сервера.
+ */
+export const contractEnded = (sql) => sql`COALESCE(c.ends_on < (now() AT TIME ZONE 'Asia/Almaty')::date, false)`
 
 /** Действующая аренда по каждому занятому офису из списка. */
 export async function loadLeases(sql, unitIds) {
@@ -34,7 +37,7 @@ export async function loadLeases(sql, unitIds) {
 
   /* Договоры прежних арендаторов этого офиса не показываем */
   const contracts = await sql`
-    SELECT cu.unit_id, c.id, c.number, c.ends_on, COALESCE(c.ends_on < ${today(sql)}, false) AS ended
+    SELECT cu.unit_id, c.id, c.number, c.ends_on, ${contractEnded(sql)} AS ended
     FROM pm_contract_units cu
     JOIN pm_contracts c ON c.id = cu.contract_id
     JOIN pm_leases l ON l.unit_id = cu.unit_id AND l.tenant_id = c.tenant_id AND l.status = 'active'
@@ -57,6 +60,43 @@ export async function loadLeases(sql, unitIds) {
   return leases
 }
 
+/** Офис и его место: бизнес-центр, этаж, блок. */
+export function officeRow(row) {
+  return {
+    id: Number(row.id),
+    name: row.name,
+    area: areaFromDb(row.area),
+    building_id: Number(row.building_id),
+    building_name: row.building_name,
+    floor_name: row.floor_name,
+    block_label: row.block_label,
+  }
+}
+
+export const byPlace = (a, b) =>
+  a.building_name.localeCompare(b.building_name, "ru") || compareOfficeNames(a.name, b.name)
+
+/** Договоры арендатора, сначала самые поздние. */
+export async function loadTenantContracts(sql, tenantId) {
+  const rows = await sql`
+    SELECT c.id, c.number, c.starts_on, c.ends_on, ${contractEnded(sql)} AS ended, array_agg(u.name) AS offices
+    FROM pm_contracts c
+    JOIN pm_contract_units cu ON cu.contract_id = c.id
+    JOIN pm_units u ON u.id = cu.unit_id
+    WHERE c.tenant_id = ${tenantId}
+    GROUP BY c.id
+    ORDER BY c.ends_on DESC NULLS FIRST, c.id DESC
+  `
+  return rows.map((row) => ({
+    id: Number(row.id),
+    number: row.number,
+    starts_on: row.starts_on,
+    ends_on: row.ends_on,
+    ended: row.ended,
+    offices: row.offices.sort(compareOfficeNames),
+  }))
+}
+
 /** Офисы, которые арендатор занимает сейчас. */
 export async function loadTenantOffices(sql, tenantId) {
   const rows = await sql`
@@ -74,15 +114,6 @@ export async function loadTenantOffices(sql, tenantId) {
   )
 
   return rows
-    .map((row) => ({
-      id: Number(row.id),
-      name: row.name,
-      area: areaFromDb(row.area),
-      building_id: Number(row.building_id),
-      building_name: row.building_name,
-      floor_name: row.floor_name,
-      block_label: row.block_label,
-      expired: leases.get(Number(row.id))?.expired ?? false,
-    }))
-    .sort((a, b) => a.building_name.localeCompare(b.building_name, "ru") || compareOfficeNames(a.name, b.name))
+    .map((row) => ({ ...officeRow(row), expired: leases.get(Number(row.id))?.expired ?? false }))
+    .sort(byPlace)
 }

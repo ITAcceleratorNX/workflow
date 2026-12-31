@@ -17,6 +17,7 @@ import crmUnits from "./api/crm/units.js"
 import crmFiles from "./api/crm/files.js"
 import crmTenants from "./api/crm/tenants.js"
 import crmLeases from "./api/crm/leases.js"
+import crmContracts from "./api/crm/contracts.js"
 
 const app = express()
 app.disable("x-powered-by")
@@ -42,6 +43,7 @@ app.all("/api/crm/units", wrap(crmUnits))
 app.all("/api/crm/files", wrap(crmFiles))
 app.all("/api/crm/tenants", wrap(crmTenants))
 app.all("/api/crm/leases", wrap(crmLeases))
+app.all("/api/crm/contracts", wrap(crmContracts))
 
 const port = process.env.PORT || 3001
 app.listen(port, "127.0.0.1", () => console.log(`API слушает 127.0.0.1:${port}`))

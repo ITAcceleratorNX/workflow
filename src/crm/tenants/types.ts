@@ -1,3 +1,5 @@
+import type { ContractSummary } from "../contracts/types"
+
 export interface Tenant {
   id: number
   name: string
@@ -26,6 +28,8 @@ export interface TenantOffice {
 
 export interface TenantDetails extends Tenant {
   offices: TenantOffice[]
+  /** Сначала самые поздние. */
+  contracts: ContractSummary[]
 }
 
 /** Поля формы. Пустая строка означает «не указано». */
