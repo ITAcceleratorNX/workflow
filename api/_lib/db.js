@@ -282,7 +282,7 @@ const SCHEMA_SQL = `
     created_at     timestamptz NOT NULL DEFAULT now()
   );
 
-  -- Этап 2: арендаторы и договоры. Таблицы пустые, UI этапа 1 их не читает.
+  -- Этап 2: арендаторы и договоры. pm_leases пока пустая, её никто не читает.
   -- Один офис сможет хранить все периоды аренды через pm_leases.unit_id.
   CREATE TABLE IF NOT EXISTS pm_tenants (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -291,6 +291,17 @@ const SCHEMA_SQL = `
     updated_at     timestamptz NOT NULL DEFAULT now(),
     archived_at    timestamptz
   );
+
+  ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS bin text;
+  ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS contact_name text;
+  ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS phone text;
+  ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS email text;
+  ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS comment text;
+  ALTER TABLE pm_tenants ADD COLUMN IF NOT EXISTS revision integer NOT NULL DEFAULT 1;
+
+  CREATE UNIQUE INDEX IF NOT EXISTS pm_tenants_bin_uidx
+    ON pm_tenants (bin)
+    WHERE bin IS NOT NULL AND archived_at IS NULL;
 
   CREATE TABLE IF NOT EXISTS pm_leases (
     id             bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,

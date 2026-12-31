@@ -1,5 +1,5 @@
 import { NavLink, useLocation } from "react-router-dom"
-import { Building2, Inbox, Kanban, LogOut, Archive, Menu, X } from "lucide-react"
+import { Building2, Inbox, Kanban, LogOut, Archive, Menu, Users, X } from "lucide-react"
 import { useState, type ReactNode } from "react"
 import { cn } from "../../lib/utils"
 
@@ -9,7 +9,10 @@ const SALES = [
   { to: "/crm/archive", label: "Архив", icon: Archive, end: false },
 ]
 
-const ESTATE = [{ to: "/crm/buildings", label: "Бизнес-центры", icon: Building2, end: false }]
+const ESTATE = [
+  { to: "/crm/buildings", label: "Бизнес-центры", icon: Building2, end: false },
+  { to: "/crm/tenants", label: "Арендаторы", icon: Users, end: false },
+]
 
 function NavGroup({
   title,
@@ -103,7 +106,7 @@ export function CrmShell({ onSignOut, children }: { onSignOut: () => void; child
             {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
           <p className="truncate text-[13px] font-medium text-ink-muted lg:hidden">
-            {location.pathname.startsWith("/crm/buildings") ? "Бизнес-центры" : "Продажи"}
+            {ESTATE.find((item) => location.pathname.startsWith(item.to))?.label ?? "Продажи"}
           </p>
           <button
             type="button"

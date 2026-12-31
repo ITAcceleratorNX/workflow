@@ -8,6 +8,8 @@ import { BoardScreen } from "./components/BoardScreen"
 import { CrmShell } from "./components/CrmShell"
 import { BuildingsScreen } from "./estate/BuildingsScreen"
 import { BuildingWorkspace } from "./estate/BuildingWorkspace"
+import { TenantCard } from "./tenants/TenantCard"
+import { TenantsScreen } from "./tenants/TenantsScreen"
 
 type Access = "checking" | "guest" | "signed-in"
 
@@ -85,6 +87,9 @@ function CrmScreen({ path, onSignOut }: { path: string; onSignOut: () => void })
   if (path === "/crm/archive") return <LeadsScreen onSignOut={onSignOut} scope="archive" />
   if (path === "/crm/buildings") return <BuildingsScreen onSignOut={onSignOut} />
   if (/^\/crm\/buildings\/\d+$/.test(path)) return <BuildingWorkspace onSignOut={onSignOut} />
+  if (path === "/crm/tenants") return <TenantsScreen onSignOut={onSignOut} />
+  const tenantId = /^\/crm\/tenants\/(\d+)$/.exec(path)?.[1]
+  if (tenantId) return <TenantCard key={tenantId} id={Number(tenantId)} onSignOut={onSignOut} />
   return <Navigate to="/crm" replace />
 }
 

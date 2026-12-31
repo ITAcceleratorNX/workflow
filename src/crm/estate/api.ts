@@ -1,3 +1,4 @@
+import { PHOTO_TOO_LARGE } from "@shared/photo.js"
 import { CrmError } from "../api"
 import type { BuildingDraft, EstateBuilding, EstateBuildingCard } from "./types"
 
@@ -71,6 +72,28 @@ export const archiveUnit = (id: number, revision: number) =>
 
 export const splitUnit = (id: number, revision: number, units: Array<{ name: string; area: string }>) =>
   mutate<{ building: EstateBuilding }>("/api/crm/units", "POST", { action: "split", id, revision, units })
+
+/** Адрес файла CRM. Открывается только с действующей сессией. */
+export const fileUrl = (id: number) => `/api/crm/files?id=${id}`
+
+export async function uploadUnitPhoto(id: number, file: File) {
+  try {
+    const { building } = await request<{ building: EstateBuilding }>(`/api/crm/files?unit_id=${id}`, {
+      method: "POST",
+      headers: { "Content-Type": file.type },
+      body: file,
+    })
+    return building
+  } catch (cause) {
+    /* Обрыв сети приходит английским текстом браузера */
+    if (!(cause instanceof CrmError)) {
+      throw new Error("Не удалось загрузить фото. Проверьте соединение и попробуйте снова")
+    }
+    /* Слишком большой файл может отклонить nginx, а он отвечает не нашим текстом */
+    if (cause.status === 413) throw new CrmError(PHOTO_TOO_LARGE, 413)
+    throw cause
+  }
+}
 
 export const mergeUnits = (ids: number[], revision: number, name: string) =>
   mutate<{ building: EstateBuilding }>("/api/crm/units", "POST", { action: "merge", ids, revision, name })

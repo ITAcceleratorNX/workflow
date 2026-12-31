@@ -1,21 +1,50 @@
-import { useCallback, useEffect, useMemo, useState } from "react"
-import { Link, useLocation, useSearchParams } from "react-router-dom"
-import { Plus } from "lucide-react"
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router-dom"
+import { Plus, X } from "lucide-react"
 import { AppSelect } from "../../components/ui/AppSelect"
 import { Button } from "../../components/ui/button"
+import { useMediaQuery } from "../../lib/useMediaQuery"
 import { cn } from "../../lib/utils"
 import { Toast, type ToastMessage } from "../components/Toast"
 import { INPUT_BASE, INPUT_HEIGHT, borderFor } from "../components/fieldStyles"
 import * as api from "../api"
 import { areaInputValue, areaText, parseArea } from "./area"
 import * as estateApi from "./api"
+import { OfficeFrame } from "./OfficeFrame"
+import { UnitPhoto } from "./UnitPhoto"
 import type { EstateBlock, EstateBuilding, EstateFloor, EstateUnit } from "./types"
 
 type ViewMode = "chess" | "list"
 type PanelMode = "view" | "edit" | "split" | "merge"
 
+/** Офис вместе с этажом и блоком, в которых он находится. */
+function findUnit(building: EstateBuilding, unitId: number) {
+  for (const floor of building.floors) {
+    for (const block of floor.blocks) {
+      const unit = block.units.find((item) => item.id === unitId)
+      if (unit) return { floor, block, unit }
+    }
+  }
+  return null
+}
+
+/** Меняет только фото одного офиса: пока файл загружался, остальное могло обновиться. */
+function withUnitPhoto(building: EstateBuilding, unitId: number, photoFileId: number | null): EstateBuilding {
+  return {
+    ...building,
+    floors: building.floors.map((floor) => ({
+      ...floor,
+      blocks: floor.blocks.map((block) => ({
+        ...block,
+        units: block.units.map((unit) => (unit.id === unitId ? { ...unit, photo_file_id: photoFileId } : unit)),
+      })),
+    })),
+  }
+}
+
 export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
   const location = useLocation()
+  const navigate = useNavigate()
   const buildingId = Number(location.pathname.split("/").pop())
   const [params, setParams] = useSearchParams()
   const [building, setBuilding] = useState<EstateBuilding | null>(null)
@@ -23,7 +52,6 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
   const [toast, setToast] = useState<ToastMessage | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
-  const [selectedId, setSelectedId] = useState<number | null>(null)
   const [panel, setPanel] = useState<PanelMode>("view")
   const [mergeIds, setMergeIds] = useState<number[]>([])
   const [archiveOpen, setArchiveOpen] = useState(false)
@@ -31,6 +59,9 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
   const view = (params.get("view") === "list" ? "list" : "chess") as ViewMode
   const floorId = Number(params.get("floor") || 0)
   const blockId = Number(params.get("block") || 0)
+  const unitId = Number(params.get("unit") || 0)
+  /* Карточку открыли с этого экрана: закрытие возвращает на шаг назад в истории */
+  const openedHere = Boolean((location.state as { openedHere?: boolean } | null)?.openedHere)
 
   const notify = useCallback((text: string, tone: ToastMessage["tone"]) => {
     setToast({ id: Date.now(), text, tone })
@@ -56,9 +87,14 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
     void load()
   }, [load])
 
-  const floor = building?.floors.find((item) => item.id === floorId) ?? building?.floors[0] ?? null
-  const block =
+  /* Открытый офис главнее этажа и блока: по ссылке на офис они подставятся сами */
+  const located = building ? findUnit(building, unitId) : null
+  const selected = located?.unit ?? null
+  const floor =
+    located?.floor ?? building?.floors.find((item) => item.id === floorId) ?? building?.floors[0] ?? null
+  const chosenBlock =
     floor?.blocks.find((item) => item.id === blockId) ?? (floor?.blocks.length === 1 ? floor.blocks[0] : null)
+  const block = located && chosenBlock ? located.block : chosenBlock
 
   useEffect(() => {
     if (!building || !floor) return
@@ -72,17 +108,19 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
       next.set("block", String(block.id))
       changed = true
     }
-    if (changed) setParams(next, { replace: true })
-  }, [block, building, floor, params, setParams])
+    /* Офис ушёл в архив или его нет в этом бизнес-центре */
+    if (!selected && params.has("unit")) {
+      next.delete("unit")
+      changed = true
+    }
+    if (changed) setParams(next, { replace: true, state: location.state })
+  }, [block, building, floor, location.state, params, selected, setParams])
 
   const units = useMemo(() => {
     if (!floor) return []
     const blocks = block ? [block] : floor.blocks
     return blocks.flatMap((item) => item.units.map((unit) => ({ unit, block: item })))
   }, [block, floor])
-
-  const selected = units.find((item) => item.unit.id === selectedId)?.unit ?? null
-  const selectedBlock = units.find((item) => item.unit.id === selectedId)?.block ?? block
 
   const stats = block
     ? {
@@ -117,16 +155,51 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
     const copy = new URLSearchParams(params)
     copy.set("floor", String(nextId))
     copy.delete("block")
+    copy.delete("unit")
     setParams(copy)
-    setSelectedId(null)
   }
 
   function selectBlock(nextId: string) {
     const copy = new URLSearchParams(params)
     if (nextId) copy.set("block", nextId)
     else copy.delete("block")
+    copy.delete("unit")
     setParams(copy)
-    setSelectedId(null)
+  }
+
+  /** Первый офис добавляет шаг в историю, чтобы «Назад» на телефоне закрывал карточку. */
+  function openUnit(nextId: number) {
+    const copy = new URLSearchParams(params)
+    copy.set("unit", String(nextId))
+    setParams(copy, { replace: Boolean(selected), state: { openedHere: selected ? openedHere : true } })
+    setPanel("view")
+    setError("")
+  }
+
+  function clearUnit() {
+    const copy = new URLSearchParams(params)
+    copy.delete("unit")
+    setParams(copy, { replace: true })
+  }
+
+  function closeUnit() {
+    setPanel("view")
+    setMergeIds([])
+    setError("")
+    if (openedHere) navigate(-1)
+    else clearUnit()
+  }
+
+  async function uploadPhoto(unit: EstateUnit, file: File) {
+    try {
+      const updated = await estateApi.uploadUnitPhoto(unit.id, file)
+      const photoFileId = findUnit(updated, unit.id)?.unit.photo_file_id ?? null
+      setBuilding((current) => current && withUnitPhoto(current, unit.id, photoFileId))
+      notify(`Фото офиса ${unit.name} ${unit.photo_file_id === null ? "загружено" : "заменено"}`, "success")
+    } catch (cause) {
+      if (cause instanceof api.CrmError && cause.status === 401) onSignOut()
+      throw cause
+    }
   }
 
   async function run(action: () => Promise<EstateBuilding | { ok: true }>, success: string) {
@@ -187,7 +260,7 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
                 notify("Сначала выберите блок", "error")
                 return
               }
-              setSelectedId(null)
+              clearUnit()
               setPanel("view")
               setError("")
               document.getElementById("add-office")?.scrollIntoView({ behavior: "smooth" })
@@ -260,14 +333,10 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
                   <button
                     key={unit.id}
                     type="button"
-                    onClick={() => {
-                      setSelectedId(unit.id)
-                      setPanel("view")
-                      setError("")
-                    }}
+                    onClick={() => openUnit(unit.id)}
                     className={cn(
                       "rounded-2xl border bg-white p-4 text-left shadow-card",
-                      selectedId === unit.id ? "border-brand-500" : "border-brand-100"
+                      selected?.id === unit.id ? "border-brand-500" : "border-brand-100"
                     )}
                   >
                     <p className="text-[15px] font-bold text-brand-900">Офис {unit.name}</p>
@@ -300,11 +369,8 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
                     {units.map(({ unit, block: unitBlock }) => (
                       <tr
                         key={unit.id}
-                        className={cn("cursor-pointer border-t border-brand-50", selectedId === unit.id && "bg-brand-50")}
-                        onClick={() => {
-                          setSelectedId(unit.id)
-                          setPanel("view")
-                        }}
+                        className={cn("cursor-pointer border-t border-brand-50", selected?.id === unit.id && "bg-brand-50")}
+                        onClick={() => openUnit(unit.id)}
                       >
                         <td className="px-4 py-3 font-semibold text-brand-900">{unit.name}</td>
                         <td className="px-4 py-3">{unitBlock.label}</td>
@@ -330,20 +396,25 @@ export function BuildingWorkspace({ onSignOut }: { onSignOut: () => void }) {
           <OfficePanel
             key={selected?.id ?? "empty"}
             unit={selected}
-            block={selectedBlock}
+            block={located?.block ?? null}
             floor={floor}
             units={units.map((item) => item.unit)}
             panel={panel}
             mergeIds={mergeIds}
             busy={busy}
             error={error}
+            photo={
+              selected && (
+                <UnitPhoto
+                  unit={selected}
+                  onUpload={(file) => uploadPhoto(selected, file)}
+                  onLateError={(message) => notify(message, "error")}
+                />
+              )
+            }
             onPanel={setPanel}
             onMergeIds={setMergeIds}
-            onClose={() => {
-              setSelectedId(null)
-              setPanel("view")
-              setMergeIds([])
-            }}
+            onClose={closeUnit}
             onSave={(draft) =>
               selected &&
               run(
@@ -494,6 +565,7 @@ function OfficePanel({
   mergeIds,
   busy,
   error,
+  photo,
   onPanel,
   onMergeIds,
   onClose,
@@ -510,6 +582,7 @@ function OfficePanel({
   mergeIds: number[]
   busy: boolean
   error: string
+  photo: ReactNode
   onPanel: (mode: PanelMode) => void
   onMergeIds: (ids: number[]) => void
   onClose: () => void
@@ -526,11 +599,14 @@ function OfficePanel({
   ])
   const [mergeName, setMergeName] = useState("")
   const [confirm, setConfirm] = useState<"split" | "merge" | "archive" | null>(null)
+  /* До 1280 px колонке справа нет места: карточка оказывалась под всем списком */
+  const overlay = useMediaQuery("(max-width: 1279.98px)")
 
   if (!unit || !block || !floor) {
+    if (overlay) return null
     return (
-      <aside className="rounded-2xl border border-brand-100 bg-white p-4 text-[14px] text-ink-muted">
-        Выберите офис, чтобы изменить номер, площадь или планировку.
+      <aside className="self-start rounded-2xl border border-brand-100 bg-white p-4 text-[14px] text-ink-muted">
+        Выберите офис, чтобы увидеть фото, изменить номер, площадь или планировку.
       </aside>
     )
   }
@@ -539,7 +615,11 @@ function OfficePanel({
   const mergeArea = units.filter((item) => mergeIds.includes(item.id)).reduce((sum, item) => sum + item.area, 0)
 
   return (
-    <aside className="rounded-2xl border border-brand-100 bg-white p-4">
+    <OfficeFrame
+      label={`Офис ${unit.name}`}
+      overlay={overlay}
+      onDismiss={panel === "view" ? onClose : undefined}
+    >
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="text-lg font-bold text-brand-900">Офис {unit.name}</h2>
@@ -548,10 +628,17 @@ function OfficePanel({
           </p>
           <p className="mt-2 text-2xl font-extrabold text-brand-900">{areaText(unit.area)}</p>
         </div>
-        <button type="button" onClick={onClose} className="text-ink-soft">
-          ×
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="Закрыть карточку офиса"
+          className="-mr-2 -mt-2 flex h-11 w-11 shrink-0 items-center justify-center rounded-xl text-ink-soft transition-colors hover:bg-brand-50 hover:text-brand-800"
+        >
+          <X className="h-5 w-5" />
         </button>
       </div>
+
+      {panel === "view" && photo}
 
       {panel === "view" && (
         <div className="mt-4 flex flex-col items-start gap-2">
@@ -707,7 +794,7 @@ function OfficePanel({
       )}
 
       {error && <p className="mt-3 text-[13px] font-medium text-rose-700">{error}</p>}
-    </aside>
+    </OfficeFrame>
   )
 }
 

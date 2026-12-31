@@ -21,6 +21,8 @@ export interface EstateUnit {
   building_id: number
   name: string
   area: number
+  /** Номер файла с фото, см. fileUrl. */
+  photo_file_id: number | null
   created_at: string
   updated_at: string
   archived_at: string | null

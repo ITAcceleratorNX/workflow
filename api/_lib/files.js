@@ -10,9 +10,8 @@ import sharp from "sharp"
 import { db, ensureSchema } from "./db.js"
 import { EstateError, getBuilding, requireId } from "./estate.js"
 import { deleteObject, getObject, putObject } from "./storage.js"
+import { PHOTO_MAX_BYTES, PHOTO_TOO_LARGE, PHOTO_WRONG_FORMAT } from "../../shared/photo.js"
 
-const MB = 1024 * 1024
-const PHOTO_MAX_BYTES = 10 * MB
 const PHOTO_MAX_SIDE = 1600
 /* Маленький по весу файл может распаковаться в гигабайты: ограничиваем и пиксели */
 const PHOTO_MAX_PIXELS = 100_000_000
@@ -83,7 +82,7 @@ function readUpload(req, maxBytes, tooLargeMessage) {
 async function preparePhoto(source) {
   if (source.length === 0) throw new EstateError("Выберите файл с фото")
   if (!startsWith(source, JPEG_SIGNATURE) && !startsWith(source, PNG_SIGNATURE)) {
-    throw new EstateError("Этот файл не подходит. Загрузите фото в формате JPG или PNG")
+    throw new EstateError(PHOTO_WRONG_FORMAT)
   }
 
   try {
@@ -115,11 +114,7 @@ export async function replaceUnitPhoto(unitIdInput, req) {
   const [found] = await sql`SELECT id FROM pm_units WHERE id = ${unitId} AND archived_at IS NULL`
   if (!found) throw new EstateError("Офис не найден", 404)
 
-  const source = await readUpload(
-    req,
-    PHOTO_MAX_BYTES,
-    "Фото больше 10 МБ. Выберите файл меньшего размера"
-  )
+  const source = await readUpload(req, PHOTO_MAX_BYTES, PHOTO_TOO_LARGE)
   const photo = await preparePhoto(source)
   const key = `units/${unitId}/${crypto.randomUUID()}.webp`
 

@@ -4,7 +4,7 @@ import { ChevronLeft, ChevronRight, X } from "lucide-react"
 import type { PropertyPhoto } from "../../lib/properties"
 
 interface LightboxProps {
-  photos: PropertyPhoto[]
+  photos: Pick<PropertyPhoto, "src" | "alt">[]
   index: number
   onClose: () => void
   onNavigate: (index: number) => void
@@ -97,9 +97,11 @@ export function Lightbox({ photos, index, onClose, onNavigate }: LightboxProps) 
         />
         <figcaption className="text-center text-sm text-brand-100">
           {photo.alt}
-          <span className="ml-2 text-brand-300">
-            {index + 1} / {photos.length}
-          </span>
+          {photos.length > 1 && (
+            <span className="ml-2 text-brand-300">
+              {index + 1} / {photos.length}
+            </span>
+          )}
         </figcaption>
       </figure>
     </div>,
